@@ -1,5 +1,5 @@
 # Multi-architecture Dockerfile for Around the Grounds Temporal Worker
-FROM python:3.9.23-bookworm
+FROM python:3.13.18-trixie
 
 # Set environment variables for Python
 ENV PYTHONDONTWRITEBYTECODE=1 \
