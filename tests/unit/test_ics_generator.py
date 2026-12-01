@@ -262,6 +262,24 @@ class TestUids:
         assert str(vevents(original)[0]["UID"]) == str(vevents(moved)[0]["UID"])
 
 
+    def test_split_hours_get_distinct_stable_uids(self):
+        """Lunch and dinner by one truck must not collapse into one entry."""
+        lunch = make_web_event(
+            start_iso="2026-08-13T11:00:00", end_iso="2026-08-13T14:00:00"
+        )
+        dinner = make_web_event(
+            start_iso="2026-08-13T17:00:00", end_iso="2026-08-13T21:00:00"
+        )
+        both = make_web_data([lunch, dinner])
+        uids = [str(ve["UID"]) for ve in vevents(both)]
+
+        assert len(set(uids)) == 2
+        assert uids == [str(ve["UID"]) for ve in vevents(both)]
+        # The first keeps the UID it would have had alone.
+        assert uids[0] == str(vevents(make_web_data([lunch]))[0]["UID"])
+        assert all(uid.endswith("@around-the-grounds") for uid in uids)
+
+
 class TestDeterminism:
     def test_identical_input_produces_identical_bytes(self):
         """Guards the no-op deploy short-circuit in _deploy_with_github_auth.

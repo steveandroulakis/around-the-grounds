@@ -80,13 +80,16 @@ def _resolve_timezone(tz_name: Optional[str]) -> ZoneInfo:
         return ZoneInfo(DEFAULT_TIMEZONE)
 
 
-def _event_uid(site_key: str, web_event: Dict[str, Any]) -> str:
+def _event_uid(site_key: str, web_event: Dict[str, Any], repeat: int = 0) -> str:
     """Build a stable UID for an event.
 
     Events carry no identifier of their own, so the UID is derived from the
     fields that identify the booking. Deriving it (rather than generating a
     random one) means a truck keeps the same calendar entry across refreshes;
     a renamed or rescheduled truck correctly becomes a new entry.
+
+    ``repeat`` counts earlier events with the same identity, such as the dinner
+    half of a truck's split hours. Clients merge entries that share a UID.
     """
     parts = [
         site_key,
@@ -94,6 +97,8 @@ def _event_uid(site_key: str, web_event: Dict[str, Any]) -> str:
         str(web_event.get("date") or ""),
         str(web_event.get("title") or ""),
     ]
+    if repeat:
+        parts.append(str(repeat))
     digest = hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()
     return f"{digest}@{UID_DOMAIN}"
 
@@ -119,6 +124,7 @@ def _build_vevent(
     site_name: str,
     public_url: str,
     max_timed_hours: Optional[float],
+    repeat: int = 0,
 ) -> Optional[CalendarEvent]:
     """Build one VEVENT, or None when the entry has no usable date."""
     event_date = _parse_iso(web_event.get("date"))
@@ -126,7 +132,7 @@ def _build_vevent(
         return None
 
     cal_event = CalendarEvent()
-    cal_event.add("uid", _event_uid(site_key, web_event))
+    cal_event.add("uid", _event_uid(site_key, web_event, repeat))
     # A discovery calendar must not reserve the subscriber's availability.
     # Deliberately add no VALARM; subscribers control their own reminders.
     cal_event.add("transp", "TRANSPARENT")
@@ -260,9 +266,13 @@ def build_ics(web_data: Dict[str, Any]) -> bytes:
     cal.add("x-published-ttl", REFRESH_INTERVAL)
 
     # Events arrive already sorted by date/venue/time from the coordinator.
+    uid_counts: Dict[str, int] = {}
     for web_event in web_data.get("events") or []:
+        uid = _event_uid(site_key, web_event)
+        repeat = uid_counts.get(uid, 0)
+        uid_counts[uid] = repeat + 1
         cal_event = _build_vevent(
-            web_event, site_key, tz, site_name, public_url, max_timed_hours
+            web_event, site_key, tz, site_name, public_url, max_timed_hours, repeat
         )
         if cal_event is not None:
             cal.add_component(cal_event)
