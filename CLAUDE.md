@@ -207,7 +207,9 @@ around_the_grounds/
 │   │                              #   "Greenwood" tab gid=1258996532 — the "GW Mobile"
 │   │                              #   tab renders its time columns as "12 AM")
 │   ├── salehs_corner.py           # Saleh's Corner parser (Seattle Food Truck API)
-│   ├── channel_marker.py          # Channel Marker Cider parser (Google Sheets CSV)
+│   ├── channel_marker.py          # Channel Marker Cider parser (Google Sheets CSV). Column 1
+│   │                              #   decides each row: weekday = weekly, date = that day only
+│   │                              #   (overrides weekly), date range = every day in it
 │   ├── lucky_envelope.py          # Lucky Envelope Brewing parser (Squarespace embedded JSON)
 │   └── registry.py                # Two-tier registry (venue-specific + generic)
 ├── scrapers/
@@ -229,6 +231,7 @@ around_the_grounds/
 │   ├── vision_analyzer.py         # AI vision analysis for vendor identification
 │   ├── haiku_generator.py         # AI haiku generation (weather-grounded, claude-sonnet-4-6)
 │   ├── ics_generator.py           # RFC 5545 .ics calendar feed (deterministic output)
+│   ├── schedule_text.py           # Forgiving readers for hand-typed days, dates, hours, CLOSED
 │   └── weather.py                 # Open-Meteo weather fetch (free, no API key)
 └── main.py                        # CLI entry point with multi-site, deploy, preview
 
@@ -278,7 +281,7 @@ tests/                             # Comprehensive test suite (674 tests)
 - **Temporal**: Workflow orchestration for reliable execution and scheduling. The `FoodTruckWorkflow` resolves a `site_key` (default `"ballard-food-trucks"` when omitted, for back-compat with the persisted hourly schedule), calls a `load_site` activity to fetch the `SiteConfig` from `config/sites/<key>.json`, scrapes per-venue in parallel batches (each venue isolated: an exhausted scrape activity becomes an error entry rather than discarding the run, and the site timezone travels with every venue payload), and delegates `generate_web_data` and `deploy_to_git` to the same `main.py` functions the CLI uses — so both Temporal and CLI runs share one implementation (including optional public_url calendar attribution). Outcome contract: Completed with `WorkflowResult` when at least one venue produced events (partial failures listed in `errors`); Failed with `ApplicationError` (`ScrapeFailed` / `DeployFailed` / `UnexpectedError`) when every venue failed, a requested deploy did not succeed, or an unexpected exception occurred; Cancelled on cancellation, which never leads to a deploy. The CLI mirrors this with exit codes: 1 for a complete scrape failure or a failed deploy/preview, 2 for partial venue failures, 0 clean
 - **Config**: Per-site JSON configs in `config/sites/`, loaded by `config/loader.py`
 - **Utils**: Date/time utilities, AI vision analysis, weather-grounded haiku generation, Open-Meteo weather fetch, GitHub App auth, `.ics` calendar feed generation
-- **Calendar Feed**: `utils/ics_generator.py:build_ics(web_data)` renders the same `web_data` dict the templates consume into an RFC 5545 feed at `events.ics`. It reads `web_data` rather than `List[Event]` because the Temporal `deploy_to_git` activity only receives the dict. Times are emitted in UTC (no VTIMEZONE needed); events with no published hours become all-day entries; UIDs are derived (sha1 of site/venue/date/title) since `Event` has no ID. **`DTSTAMP` is intentionally derived from the event, not `datetime.now()`** — a "now" value would make the file differ on every run and defeat the no-op deploy short-circuit
+- **Calendar Feed**: `utils/ics_generator.py:build_ics(web_data)` renders the same `web_data` dict the templates consume into an RFC 5545 feed at `events.ics`. It reads `web_data` rather than `List[Event]` because the Temporal `deploy_to_git` activity only receives the dict. Times are emitted in UTC (no VTIMEZONE needed); events with no published hours become all-day entries; UIDs are derived (sha1 of site/venue/date/title) since `Event` has no ID; a second event with the same identity (split hours) gets its own UID. **`DTSTAMP` is intentionally derived from the event, not `datetime.now()`** — a "now" value would make the file differ on every run and defeat the no-op deploy short-circuit
 - **Web Interface**: Per-site templates in `public_templates/<template>/` deployed to the site's configured host (GitHub Pages or Vercel-via-GitHub)
 - **Web Deployment**: Two git strategies selected by `SiteConfig.deploy_subdir` — see Deployment Strategies below. `deploy_subdir` is validated before authentication (relative, no parent traversal, never `.git`), re-checked against the resolved clone path so a committed symlink cannot redirect writes, and staged with a literal pathspec. Preview and deploy share `_write_site_output` so both emit identical files
 - **Scheduling**: Google Cloud Run Jobs with Cloud Scheduler (jredding's sites) OR a self-hosted Temporal worker (Ballard site). Both paths read the same `SiteConfig` and call the same `main.py:_deploy_with_github_auth` for git operations
