@@ -22,7 +22,7 @@ If none of those apply, use a generic parser and set `source_type` accordingly.
 | `wheelie_pop.py` | Simple text search with custom day-of-week handling |
 | `chucks_greenwood.py` | Google Sheets CSV export (desktop tab; the mobile tab drops times) |
 | `salehs_corner.py` | Seattle Food Truck API |
-| `channel_marker.py` | Google Sheets CSV export, M/D/YY date format |
+| `channel_marker.py` | Google Sheets CSV export, hand-edited: weekly, dated or date-range rows, forgiving times (`utils/schedule_text.py`) |
 | `lucky_envelope.py` | Squarespace `data-current-context` embedded JSON |
 
 Most *new* sites will use the generic parsers. For Ballard, all 9 venues happen to need custom logic — hence the 9 venue-specific parser files.
