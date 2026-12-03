@@ -21,7 +21,7 @@ Key features:
 - **Self-hosted Temporal worker** alternative scheduling path (Ballard production setup)
 - **Comprehensive error handling** with retry logic, isolation, and graceful degradation
 - **Temporal workflow integration** with cloud deployment support (local, Temporal Cloud, custom servers)
-- **Extensive test suite** with 1533 tests covering unit, integration, vision analysis, haiku generation, weather, and error scenarios
+- **Extensive test suite** with 1892 tests covering unit, integration, vision analysis, haiku generation, weather, and error scenarios
 - **Modern Python tooling** with uv for dependency management and packaging
 
 ## Development Commands
@@ -144,7 +144,7 @@ See [SCHEDULES.md](./SCHEDULES.md)
 
 ### Testing
 ```bash
-# Full test suite (1533 tests)
+# Full test suite (1892 tests)
 uv run python -m pytest                    # Run all tests
 uv run python -m pytest tests/unit/        # Unit tests only
 uv run python -m pytest tests/parsers/     # Parser-specific tests
@@ -185,11 +185,9 @@ around_the_grounds/
 │   │   ├── childrens-events.json      # Brooklyn children's events (2 venues, deploy to repo root)
 │   │   ├── seattle-freshies.json    # Seattle fresh-hop tap lists (81 listing venues; no
 │   │   │                              #   event sources; no target_repo → preview-only)
-│   │   ├── portland-freshies.json   # Portland-metro tap lists (same template; in progress,
-│   │   │                              #   not live yet; see FRESHIES-EXPANSION-PLAN.md)
+│   │   ├── portland-freshies.json   # Portland-metro tap lists (same template)
 │   │   └── yakima-freshies.json     # Central Washington tap lists: Yakima Valley, Tri-Cities,
-│   │                                  #   Leavenworth, Cashmere, and Wenatchee (same template; in
-│   │                                  #   progress, not live yet)
+│   │                                  #   Leavenworth, Cashmere, and Wenatchee (same template)
 │   ├── loader.py                  # Site config loader (load_site_config, load_all_sites)
 │   ├── haiku_prompt.txt           # Weather-grounded haiku prompt template (Ballard-specific)
 │   └── settings.py                # Vision analysis and other settings
@@ -315,7 +313,7 @@ public/                            # Generated files (git-ignored)
 ├── events.ics                     # Subscribable calendar feed (all sites)
 └── index.html                     # Copied from the active template
 
-tests/                             # Comprehensive test suite (1533 tests)
+tests/                             # Comprehensive test suite (1892 tests)
 ├── conftest.py                    # Shared test fixtures
 ├── fixtures/
 │   ├── csv/                       # CSV samples (channel_marker)
@@ -353,7 +351,7 @@ tests/                             # Comprehensive test suite (1533 tests)
 - **Web Interface**: Per-site templates in `public_templates/<template>/` deployed to the site's configured host (GitHub Pages or Vercel-via-GitHub)
 - **Web Deployment**: Two git strategies selected by `SiteConfig.deploy_subdir` — see Deployment Strategies below. `deploy_subdir` is validated before authentication (relative, no parent traversal, never `.git`), re-checked against the resolved clone path so a committed symlink cannot redirect writes, and staged with a literal pathspec. Preview and deploy share `_write_site_output` so both emit identical files
 - **Scheduling**: Google Cloud Run Jobs with Cloud Scheduler (jredding's sites) OR a self-hosted Temporal worker (Ballard site) OR cron + `--output-dir` on a web host (Seattle Freshies; see `deploy/digitalocean/`). Both paths read the same `SiteConfig` and call the same `main.py:_deploy_with_github_auth` for git operations
-- **Tests**: 1533 tests covering all scenarios including generic parsers, error handling, vision analysis, haiku generation, weather fetching, multi-site deploy configuration, the Temporal `load_site` / `generate_web_data` / `deploy_to_git` activity contracts, end-to-end `FoodTruckWorkflow` runs against a real local Temporal server (venue isolation, cancellation, replay of recorded histories in `tests/fixtures/temporal/`), real-Git deployment into temporary bare repositories, and Playwright browser checks of the three event templates (`tests/browser/check_templates.mjs`) and of each Freshies site as published (`tests/browser/check_fresh_hop.mjs`: hostile data, tabs, search, the preferred-source badge in light and dark, phone widths), skipped when Node + Playwright are unavailable
+- **Tests**: 1892 tests covering all scenarios including generic parsers, error handling, vision analysis, haiku generation, weather fetching, multi-site deploy configuration, the Temporal `load_site` / `generate_web_data` / `deploy_to_git` activity contracts, end-to-end `FoodTruckWorkflow` runs against a real local Temporal server (venue isolation, cancellation, replay of recorded histories in `tests/fixtures/temporal/`), real-Git deployment into temporary bare repositories, and Playwright browser checks of the three event templates (`tests/browser/check_templates.mjs`) and of each Freshies site as published (`tests/browser/check_fresh_hop.mjs`: hostile data, tabs, search, the preferred-source badge in light and dark, phone widths), skipped when Node + Playwright are unavailable
 
 ## Deployment Strategies
 
@@ -428,7 +426,7 @@ See [ERROR-HANDLING.md](./ERROR-HANDLING.md) for the complete error handling str
 
 ## Testing Strategy
 
-The project includes a comprehensive test suite with 1533 tests covering unit, integration, generic parsers, vision analysis, haiku generation, weather fetching, and error scenarios.
+The project includes a comprehensive test suite with 1892 tests covering unit, integration, generic parsers, vision analysis, haiku generation, weather fetching, and error scenarios.
 
 See [TESTING.md](./TESTING.md) for the complete testing strategy and guide.
 
