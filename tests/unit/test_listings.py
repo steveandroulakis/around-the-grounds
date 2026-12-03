@@ -263,6 +263,7 @@ class TestListingVenues:
             "canva",
             "text-taplist",
             "pdf-taplist",
+            "image-taplist",
             "airtable",
             "taphunter",
             "menu-tools",

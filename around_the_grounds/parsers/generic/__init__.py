@@ -10,6 +10,7 @@ from .html_taplist import (
     HtmlTaplistParser,
     TapHunterParser,
 )
+from .image_taplist import ImageTaplistParser
 from .json_ld import JsonLdParser
 from .menu_tools import MenuToolsParser
 from .pdf_taplist import PdfTaplistParser
@@ -39,6 +40,7 @@ __all__ = [
     "CanvaParser",
     "TextTaplistParser",
     "PdfTaplistParser",
+    "ImageTaplistParser",
     "AirtableParser",
     "TapHunterParser",
     "FirestoreTaplistParser",

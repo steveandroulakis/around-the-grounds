@@ -133,6 +133,22 @@ After the site's next run, check `~freshies/logs/$SITE.log`:
 | 1 | Nothing published (every venue failed, or a write error); last copy kept |
 | 75 | Skipped: this site's previous run was still going, or another site's run did not finish in time |
 
+### Secrets: the Anthropic API key
+
+Venues whose menus are only images (`image-taplist`) are read with the
+Claude API. `run.sh` loads `~/.config/freshies/env` (`ENV_FILE` overrides
+it) before each scrape, so the key stays out of the crontab:
+
+```bash
+mkdir -p ~/.config/freshies
+(umask 077; echo 'ANTHROPIC_API_KEY=<key>' > ~/.config/freshies/env)
+```
+
+Readings are cached by image content in
+`~/.cache/around-the-grounds/image-menus`, so the API is called only when a
+venue posts a new menu image. Without the key, such venues show as
+"Couldn't check" whenever their image is new.
+
 ### Monitoring with healthchecks.io
 
 Create one check per site at healthchecks.io: period 1 hour, grace about 30

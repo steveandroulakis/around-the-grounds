@@ -7,9 +7,10 @@
 #                            yakima-freshies (add new sites to SITES below)
 #
 # The document root defaults to /var/www/<host of the site's public_url>.
-# Overridable via environment: REPO_DIR, WEB_ROOT, LOCK_FILE,
-# QUEUE_LOCK, QUEUE_WAIT, STATE_DIR (last run's failing venues; default
-# ~/.local/state/freshies), HEALTHCHECK_URL (optional healthchecks.io ping URL).
+# Overridable via environment: REPO_DIR, WEB_ROOT, LOCK_FILE, ENV_FILE
+# (secrets; default ~/.config/freshies/env), QUEUE_LOCK, QUEUE_WAIT,
+# STATE_DIR (last run's failing venues; default ~/.local/state/freshies),
+# HEALTHCHECK_URL (optional healthchecks.io ping URL).
 set -uo pipefail
 
 SITES="seattle-freshies portland-freshies yakima-freshies"
@@ -26,6 +27,16 @@ if [ -z "$known" ]; then
     [ -n "$SITE_KEY" ] && echo "$(now) not a site key: $SITE_KEY"
     echo "$(now) usage: run.sh <site key>, one of: ${SITES// /, }"
     exit 1
+fi
+
+# Secrets for the scrape (ANTHROPIC_API_KEY, which reads image-only menus)
+# live in a file only this user can read, not in the crontab.
+ENV_FILE="${ENV_FILE:-$HOME/.config/freshies/env}"
+if [ -f "$ENV_FILE" ]; then
+    set -a
+    # shellcheck source=/dev/null
+    . "$ENV_FILE"
+    set +a
 fi
 
 # Published files must be world-readable for Apache.

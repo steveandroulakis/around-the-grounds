@@ -1,5 +1,6 @@
 from typing import Dict, List, Type
 
+from ..models import Venue
 from .bale_breaker import BaleBreakerParser
 from .base import BaseParser
 from .channel_marker import ChannelMarkerParser
@@ -11,15 +12,16 @@ from .generic import (
     CanvaParser,
     CraftpeakWotParser,
     DigitalPourParser,
+    FirestoreTaplistParser,
     HtmlSelectorParser,
     HtmlTaplistParser,
+    ImageTaplistParser,
     JsonLdParser,
-    FirestoreTaplistParser,
     MenuToolsParser,
-    SquareOnlineParser,
     PdfTaplistParser,
     PourwallParser,
     SheetTaplistParser,
+    SquareOnlineParser,
     SquarespaceEventsParser,
     TapHunterParser,
     TapRowsParser,
@@ -35,8 +37,6 @@ from .salehs_corner import SalehsCornerParser
 from .stoup_ballard import StoupBallardParser
 from .urban_family import UrbanFamilyParser
 from .wheelie_pop import WheeliePopParser
-
-from ..models import Venue
 
 
 class ParserRegistry:
@@ -56,6 +56,7 @@ class ParserRegistry:
         "canva": CanvaParser,
         "text-taplist": TextTaplistParser,
         "pdf-taplist": PdfTaplistParser,
+        "image-taplist": ImageTaplistParser,
         "airtable": AirtableParser,
         "taphunter": TapHunterParser,
         "menu-tools": MenuToolsParser,

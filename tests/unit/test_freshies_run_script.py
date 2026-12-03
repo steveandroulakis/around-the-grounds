@@ -33,6 +33,7 @@ exec "$@"
 """
 UV_STUB = """#!/usr/bin/env bash
 echo "uv $*" >> "$CALLS"
+if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo "key $ANTHROPIC_API_KEY" >> "$CALLS"; fi
 # Like a publish: write data.json into the web root (--output-dir's value).
 if [ -n "${DATA_JSON:-}" ]; then
     out="${@: -1}"
@@ -353,3 +354,21 @@ class TestHealthchecks:
         assert _pings(tmp_path) == []
         state = tmp_path / "home" / ".local" / "state" / "freshies"
         assert (state / "seattle-freshies.failed").read_text() == "uber-taps\tUber\n"
+
+
+def test_env_file_is_loaded_for_the_scrape(tmp_path: Path, fake_repo: Path) -> None:
+    """Secrets such as ANTHROPIC_API_KEY come from a private file, not cron."""
+    env_file = tmp_path / "freshies.env"
+    env_file.write_text("ANTHROPIC_API_KEY=sk-test-from-file\n")
+    env = {"ENV_FILE": str(env_file)}
+    result = _run(tmp_path, fake_repo, ["seattle-freshies"], env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _calls(tmp_path)[-1] == "key sk-test-from-file"
+
+
+def test_missing_env_file_is_fine(tmp_path: Path, fake_repo: Path) -> None:
+    env = {"ENV_FILE": str(tmp_path / "absent.env")}
+    result = _run(tmp_path, fake_repo, ["seattle-freshies"], env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not any(c.startswith("key ") for c in _calls(tmp_path))
