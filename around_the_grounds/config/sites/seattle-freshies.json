@@ -751,13 +751,13 @@
     {
       "key": "outer-planet-taps",
       "name": "Outer Planet Brewing (Capitol Hill)",
-      "url": "https://www.outerplanetbrewing.com/",
+      "url": "https://outerplanetbrewing.com/",
       "source_type": "html-taplist",
       "parser_config": {
-        "note": "Tap cards on the home page: name in h3, then a description, the style, and 'ABV: 5.6' as paragraphs.",
-        "item": "li.rounded-md:has(h3)",
-        "name": "h3",
-        "style": "p.text-sm"
+        "note": "The home page's On tap list (site redesigned by 2026-12-02; the old li.rounded-md cards are gone). Class names carry a build hash (h_39lG_beer), so the selectors match only their stable endings: each beer is li._beer with _beerName, _beerStyle, and '5.5 ABV'.",
+        "item": "li[class$=\"_beer\"]",
+        "name": "[class$=\"_beerName\"]",
+        "style": "[class$=\"_beerStyle\"]"
       }
     },
     {

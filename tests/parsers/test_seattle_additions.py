@@ -570,16 +570,18 @@ class TestConfiguredVenues:
             (html_fixtures_dir / "taplist_outer_planet.html").read_text(),
             venue.parser_config or {},
         )
-        assert len(entries) == 11
+        # Redesigned site (saved 2026-12-02): hashed class names, matched by
+        # their endings. No seasonal beers on tap that day.
+        assert len(entries) == 10
         assert (entries[0].name, entries[0].style, entries[0].abv) == (
-            "Atmosphere on Titan",
-            "IPA",
-            "7.5%",
+            "Dust Cloud on Mars",
+            "Porter",
+            "5.5%",
         )
-        events = build_listings(venue, entries, "html", LOGGER)
-        assert summary(events) == [
-            ["Orion Wears Lederhosen Festbier", "festbier", "Lager · 5.6%"]
+        assert ("Brown Dwarf", "Belgian Dark Mild") in [
+            (e.name, e.style) for e in entries
         ]
+        assert build_listings(venue, entries, "html", LOGGER) == []
 
     @pytest.mark.parametrize(
         "key",
