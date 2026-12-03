@@ -301,7 +301,12 @@ class TestConfiguredVenues:
             ("Pirate Stout", "Rum Barrel Flavoured Coconut Stout", "8%"),
             ("Fest Bier", "Oktoberfest Lager", "5.9%"),
         ]
-        assert [[e.title, e.category] for e in events] == [["Fest Bier", "festbier"]]
+        # The award line ("Artoberfest") is not a festbier; the rum-barrel
+        # stout is a winter beer.
+        assert [[e.title, e.category] for e in events] == [
+            ["Pirate Stout", "winter"],
+            ["Fest Bier", "festbier"],
+        ]
 
     def test_zoiglhaus_names_from_wix_blocks(self) -> None:
         html = """

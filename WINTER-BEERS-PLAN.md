@@ -106,7 +106,11 @@ First-guess patterns, to be checked against live lists:
 - Description only (narrower): `winter (ale|warmer)`, `holiday (ale|beer)`,
   `christmas (ale|beer)`, `barley[\s-]*wine`. Plain "winter", "holiday", or
   "barrel-aged" in a description is too loose ("perfect for winter nights",
-  "blended with a touch of our barrel-aged stock").
+  "blended with a touch of our barrel-aged stock"). Added 2026-12-02: aging in
+  spirit barrels (`bourbon`, `whiskey`, `rum`, `brandy`, or `cognac` followed
+  by `barrel(s)`) counts anywhere, since Old Stove Pike Place's Quiet Eon and
+  Agony of Da Feet say so only in their descriptions. Gin and wine barrels
+  do not (mostly sours).
 - Overlap: a pumpkin stout with cinnamon lands on both the pumpkin and winter
   lists. That is the existing behavior for a "Fresh Hop Festbier" and is fine.
 - Likely excludes: "Winter Park"-style place names, holiday-hours notices and

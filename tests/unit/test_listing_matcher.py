@@ -476,6 +476,36 @@ class TestWinter:
     @pytest.mark.parametrize(
         "description",
         [
+            # Old Stove Pike Place, 2026-12-02: neither says stout or winter.
+            "Quiet Eon is brewed with roasted barley, flaked oats, blackprinz"
+            " and chocolate malts, and conditioned in select Bourbon barrels"
+            " for over 24 months.",
+            "An imperial version of our classic American Stout aged 8 months"
+            " in Woodinville Whiskey barrels.",
+            "Our brandy barrel-aged strong ale.",
+        ],
+    )
+    def test_spirit_barrel_description_matches(
+        self, winter: ListingMatcher, description: str
+    ) -> None:
+        assert winter.matches_description(description, "Seasonal Special")
+
+    @pytest.mark.parametrize(
+        "description",
+        [
+            "Temple Gin Barrel Aged Sour with Brett and Saison Yeasts",
+            "Aged in Chardonnay barrels with apricots.",
+            "A tart sour ale aged in bourbon barrels with cherries.",
+        ],
+    )
+    def test_gin_wine_and_sour_barrels_do_not_match(
+        self, winter: ListingMatcher, description: str
+    ) -> None:
+        assert not winter.matches_description(description, "Seasonal Special")
+
+    @pytest.mark.parametrize(
+        "description",
+        [
             "Perfect for winter nights.",
             "Blended with a touch of our barrel-aged stock.",
             "Closed for the holiday.",

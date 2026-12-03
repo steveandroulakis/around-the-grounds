@@ -83,6 +83,10 @@ _AGED = (
     r"(?:barrel|bourbon|whiske?y|rye|rum|brandy|port|peat)"
     r"[\s-]*(?:barrel[\s-]*)?aged"
 )
+# Spirit barrels, with or without "aged": "Whiskey Barrel Imperial Stout",
+# "conditioned in select Bourbon barrels". Not gin or wine barrels (mostly
+# sours).
+_SPIRIT_BARREL = r"(?:bourbon|whiske?y|rum|brandy|cognac)[\s-]+barrels?"
 _SPICE = (
     r"(?:spiced|cinnamon|nutmeg|clove|ginger(?:bread)?|allspice"
     r"|mexican[\s-]*(?:hot[\s-]*)?chocolate|chai|peppermint)"
@@ -169,8 +173,20 @@ WINTER_INCLUDE = WINTER_CORE + [
     rf"\b{_AGED}\b.*\bstout\b",
     rf"\bstout\b.*\b{_AGED}\b",
     r"\bBA\b.*\bstout\b",  # "BA Imperial Stout", "Mayan Chocolate BA Stout"
+    rf"\b{_SPIRIT_BARREL}\b.*\bstout\b",  # "Whiskey Barrel Imperial Stout"
+    rf"\bstout\b.*\b{_SPIRIT_BARREL}\b",
     rf"\b{_SPICE}\b.*\bstout\b",
     rf"\bstout\b.*\b{_SPICE}\b",
+]
+
+# Descriptions also count aging in spirit barrels on its own (Hal,
+# 2026-12-02): Old Stove's Quiet Eon is "conditioned in select Bourbon
+# barrels" and never says stout; Agony of Da Feet is "aged 8 months in
+# Woodinville Whiskey barrels". Not when the description says sour (a
+# bourbon-barrel sour is not a winter beer), and not plain "barrel-aged"
+# ("our barrel-aged stock").
+WINTER_DESCRIPTION = WINTER_CORE + [
+    rf"(?s)^(?!.*\bsour).*\b{_SPIRIT_BARREL}\b",
 ]
 
 # category -> (include patterns, exclude patterns, config key prefix,
@@ -179,7 +195,7 @@ CATEGORIES: Dict[str, Tuple[List[str], List[str], str, List[str]]] = {
     FRESH_HOP: (FRESH_HOP_INCLUDE, DEFAULT_EXCLUDE, "listing", DEFAULT_INCLUDE),
     FESTBIER: (FESTBIER_INCLUDE, [], "festbier", FESTBIER_CORE),
     PUMPKIN: (PUMPKIN_INCLUDE, [], "pumpkin", PUMPKIN_INCLUDE),
-    WINTER: (WINTER_INCLUDE, [], "winter", WINTER_CORE),
+    WINTER: (WINTER_INCLUDE, [], "winter", WINTER_DESCRIPTION),
 }
 
 

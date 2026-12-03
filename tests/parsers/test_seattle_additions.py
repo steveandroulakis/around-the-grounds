@@ -226,11 +226,17 @@ class TestHtmlTaplistSources:
             async with aiohttp.ClientSession() as session:
                 events = await HtmlTaplistParser(venue).parse(session)
         assert summary(events) == [
+            # A spirit-barrel stout, though the name never says "aged".
+            [
+                "Whiskey Barrel Imperial Stout",
+                "winter",
+                "Boulevard Kansas City, MO USA · 11.8%",
+            ],
             [
                 "Festbier Oktoberfest Style Lager",
                 "festbier",
                 "Dru Bru Snoqualmie Pass, WA · 5.6%",
-            ]
+            ],
         ]
 
 

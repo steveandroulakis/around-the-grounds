@@ -179,7 +179,8 @@ Uprise"), Festbier, Oktoberfest, Märzen, or Wiesn for `festbier` ("our
 yearly golden Festbier"), any `pumpkin` word ("brewed with roasted
 pumpkin"), and, for `winter`, only set phrases (winter ale, warmer, IPA, or
 lager; holiday or Christmas ale or beer; barleywine, wheatwine, wassail,
-mulled), so "perfect for winter nights" does not count. Harvest lager,
+mulled; aged in bourbon, whiskey, rum, brandy, or cognac barrels), so
+"perfect for winter nights" and "our barrel-aged stock" do not count. Harvest lager,
 Dunkel, and Weizenbock count only in the name or style.
 
 Festivals named on a tap-list page ("Fresh Hop Fest") are dropped from
