@@ -764,6 +764,20 @@ Roughly 30 to 40 venues; includes Sisters, Redmond, and Sunriver.
   Barrel, Breakside if it has a Bend pub), so their parser configs carry over.
 - Can run in parallel with phase 2; neither depends on the other.
 
+## Seattle leads not listed
+
+Checked 2026-09-30 from Washington Beer Blog leads, and left off the site
+entirely (not in `skipped_venues`). Moved here from personal notes on
+2026-12-02.
+
+- Bickerson's Brewhouse (Renton; the Ballard location closed): its On Tap
+  page embeds a Taplist.io menu that Taplist.io reports as an unknown venue,
+  so there is nothing to read. Recheck if the page starts showing beers.
+  Taplist.io also challenges the droplet (see the 2026-12-02 recheck).
+- Otherlands: its tap list was an "example" list, not what was pouring.
+- ilk Beer (Olympia): not listed; the notes give no reason.
+- Copperworks Tavern: not open yet in September 2026; worth rechecking.
+
 ## Open questions
 
 - Whether the four sites should link to each other (a "Freshies in other

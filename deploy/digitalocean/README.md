@@ -43,6 +43,9 @@ cd around-the-grounds
 uv sync --python 3.12 --no-dev      # uv fetches Python 3.12 if the OS lacks it
 ```
 
+Python 3.12, not 3.14: pydantic-core had no 3.14 wheel when the droplet was
+set up (2026-09-30).
+
 ## 2. Dry run: can the droplet reach every tap list?
 
 Datacenter IPs are more likely than home connections to get bot challenges
@@ -229,9 +232,30 @@ cd ~/around-the-grounds && git pull && uv sync --no-dev
 `run.sh` never changes the environment itself (`uv run --no-sync`), so run
 `uv sync` after every pull.
 
+### Branches
+
+The droplet runs `feature/fresh-hop-site`; keep it checked out there. Cron
+runs whatever is checked out, and `main` has no Freshies sites.
+
+The fork's `main` (halmueller/around-the-grounds) tracks Steve's `main`
+(steveandroulakis/around-the-grounds) and never gets Freshies work merged
+into it; that tangle was undone on 2026-12-01, and the earlier `main` is kept
+as `backup/main-before-reset`. To bring Steve's fixes in, on the laptop:
+
+```bash
+git fetch upstream
+git checkout main && git merge --ff-only upstream/main && git push
+git checkout feature/fresh-hop-site && git merge upstream/main
+uv run python -m pytest && git push
+```
+
+then pull and `uv sync` on the droplet as above. Freshies work goes to Steve
+as a pull request from `feature/fresh-hop-site` to `steveandroulakis:main`,
+not into the fork's `main`.
+
 ## Off-season
 
-The seasonal lists overlap from August through February, so the hourly lines
-can stay. In a quiet stretch, change a site's cron line to daily (e.g.
-`7 9 * * *`) or comment it out. Each list already says when it is out of
-season.
+Keep the cron lines hourly all year (Hal, 2026-12-01). The sites track
+festbiers, pumpkin beers, and winter beers as well as fresh hops, so there
+is no off-season to slow down for; this replaces the earlier plan to go
+daily after October. Each list already says when it is out of season.
