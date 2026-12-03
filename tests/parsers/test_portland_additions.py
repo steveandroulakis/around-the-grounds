@@ -511,6 +511,19 @@ class TestPdfMenus:
             "FIZZY BISCUITS FRESH HOP HAZY IPA",
         ]
 
+    def test_grand_fir_menu_link_on_home_page(self) -> None:
+        # 2026-12-02: the home page links the combined menu PDF as "MENU".
+        venue = VENUES["grand-fir-taps"]
+        html = (
+            '<a href="/s/GFB-Menu-November-25-2026.pdf" target="_blank">MENU</a>'
+            '<a href="/s/Catering-Menu.pdf">CATERING MENU</a>'
+        )
+        config = venue.parser_config or {}
+        assert (
+            find_pdf_link(html, venue.url, config["link_pattern"])
+            == "https://www.grandfirbrewing.com/s/GFB-Menu-November-25-2026.pdf"
+        )
+
     def test_grand_fir_beers_have_a_style_and_abv_line(self) -> None:
         lines = [
             "Cocktails",

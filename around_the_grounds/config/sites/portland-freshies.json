@@ -282,10 +282,10 @@
     {
       "key": "duality-taps",
       "name": "Duality Brewing (Southeast Portland)",
-      "url": "https://www.dualitybrewing.com/live-beer-menu-1",
+      "url": "https://www.dualitybrewing.com/current-beer",
       "source_type": "text-taplist",
       "parser_config": {
-        "note": "The Live Beer Menu: a name in capitals, then a line of 'Style . notes . 6% . Pint'.",
+        "note": "The current beer list (the home page's Menu link opens /current-beer in a pop-up; the old /live-beer-menu-1 page is gone, 2026-12-02): a name in capitals, then a line of 'Style . notes . 6% . Pint'.",
         "line_pattern": "^(?P<name>[A-Z0-9][A-Z0-9 '&.!-]{2,40})$",
         "detail_lines": 1
       }
@@ -338,11 +338,11 @@
     {
       "key": "grand-fir-taps",
       "name": "Grand Fir Brewing (Buckman)",
-      "url": "https://www.grandfirbrewing.com/food-drinks",
+      "url": "https://www.grandfirbrewing.com/",
       "source_type": "pdf-taplist",
       "parser_config": {
-        "note": "The page's DRINKS button links a PDF menu whose file name changes with each upload. A beer is a name line followed by 'Style | 5.6% ABV'; cocktails have no such line.",
-        "link_pattern": "^drinks",
+        "note": "The home page's MENU link is a PDF of food and drinks whose file name changes with each upload (the old /food-drinks page is gone, 2026-12-02). A beer is a name line followed by 'Style | 5.6% ABV'; cocktails and food have no such line.",
+        "link_pattern": "^menu\\b",
         "line_pattern": "^(?P<name>[^|$%\\d][^|$%]{1,40})$",
         "detail_pattern": "^(?P<style>[^|]+?)\\s*\\|\\s*(?P<abv>\\d+(?:\\.\\d+)?%)\\s*ABV$"
       }
