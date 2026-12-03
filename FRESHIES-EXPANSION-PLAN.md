@@ -591,6 +591,15 @@ Franklin county towns, plus tourism-board and Washington Beer Blog lists.
   gone (404). Recheck once the new site is up; the old config is in git
   history.
 
+**Changes on 2026-12-02:** rechecked every `skipped_venues` entry with the
+scraper's own User-Agent (from a Mac, so droplet-only blocks such as
+untappd.com and Taplist.io were not rechecked). None became readable.
+Function PDX was removed from Portland: it moved to Boise and Garden City,
+Idaho (functionpdx.com redirects to functionfx.co). Reasons were updated for
+Moonshot (now a Square store with an empty Beer category), Triplehorn (On
+Tap Now page gone; /beers is a catalogue), and Salish Sea (its site also
+fails with a TLS certificate error).
+
 **Changes on 2026-11-22:**
 
 - Yonder East (Cashmere), Yonder Cider's taproom, added at Hal's request;

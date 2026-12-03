@@ -80,7 +80,7 @@
       {
         "name": "Salish Sea Brewing (Edmonds)",
         "url": "https://salishbrewing.com/beers-1",
-        "reason": "Its beer list is a single image, and its Square site has food and non-alcoholic drinks only."
+        "reason": "Its beer list is a single image, and its Square site has food and non-alcoholic drinks only. As of 2026-12-02 the site also fails with a TLS certificate error."
       },
       {
         "name": "The Hall on Occidental (Pioneer Square)",
@@ -91,7 +91,7 @@
       {
         "name": "Triplehorn Brewing (Woodinville)",
         "url": "https://triplehornbrewing.com/on-tap-now/",
-        "reason": "Its On Tap Now page frames an Untappd embed that answers 404."
+        "reason": "Its On Tap Now page is gone; it redirects to /beers, a catalogue of all its beers rather than what is pouring (checked 2026-12-02)."
       }
     ],
   "venues": [

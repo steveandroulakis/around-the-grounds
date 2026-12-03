@@ -68,8 +68,9 @@ def test_treebeerds_taphouses_are_their_own_embeds(site: SiteConfig) -> None:
     assert all(c["venue_type"] == "taproom" for c in embeds.values())
 
 
-def test_function_pdx_is_skipped_not_scraped(site: SiteConfig) -> None:
-    # Hal, 2026-10-14: Cloudflare challenges the scraper (403) on every run
-    # from the droplet, and Cloudflare blocks are not worked around.
+def test_function_pdx_is_not_listed(site: SiteConfig) -> None:
+    # Hal, 2026-10-14: skipped, since Cloudflare challenged the scraper on the
+    # droplet. 2026-12-02: removed; Function moved to Boise and Garden City,
+    # Idaho (functionpdx.com redirects to functionfx.co).
     assert not [v.key for v in site.venues if "function-pdx" in v.key]
-    assert "Function PDX (Alberta)" in [v["name"] for v in site.skipped_venues]
+    assert "Function PDX (Alberta)" not in [v["name"] for v in site.skipped_venues]

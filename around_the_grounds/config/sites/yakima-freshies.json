@@ -41,7 +41,7 @@
     {
       "name": "Moonshot Brewing (Kennewick)",
       "url": "https://moonshotbrewing.com/",
-      "reason": "Its site was replaced on 2026-11-11 with a placeholder (\"New website on the way\") that has no beer list, and the old On Tap page is gone (404). Recheck when the new site is up; the earlier text-taplist config is in git history."
+      "reason": "Its site now redirects to a Square Online store (moonshotbrewing.square.site; checked 2026-12-02) whose Beer category is empty; the store has only merchandise, bottles, and a generic crowler item, no tap list. The old On Tap page is gone (404), and the earlier text-taplist config is in git history."
     },
     {
       "name": "Snipes Mountain Brewing (Sunnyside)",
