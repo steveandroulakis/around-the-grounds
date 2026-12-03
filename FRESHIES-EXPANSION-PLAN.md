@@ -624,6 +624,14 @@ Moonshot (now a Square store with an empty Beer category), Triplehorn (On
 Tap Now page gone; /beers is a catalogue), and Salish Sea (its site also
 fails with a TLS certificate error).
 
+The blocked entries were then rechecked from the droplet with
+`scripts/recheck_skipped_venues.py` (honest User-Agent, one request each).
+None opened. untappd.com and Taplist.io answer this Mac but challenge the
+droplet (Westside, Xicha, Iron Horse, Valley Brewing); Toast and the venues'
+own Cloudflare or Incapsula blocks challenge both. Horse Brass's own site now
+answers the droplet with a plain 403, and Hopworks's site challenges the
+droplet but not the Mac (its Toast pages challenge both). All reasons stand.
+
 **Changes on 2026-11-22:**
 
 - Yonder East (Cashmere), Yonder Cider's taproom, added at Hal's request;
