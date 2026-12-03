@@ -225,8 +225,8 @@ platform, and is that host reachable from the droplet.
   little exercise; test it against several Portland venues early.
 - Approved sources carry over: Untappd for Business embeds, venues' own sites,
   and BeerMenus at a low rate with the honest User-Agent. untappd.com venue
-  pages are blocked from the droplet. Image-only tap lists are skipped until
-  the OCR question is settled.
+  pages are blocked from the droplet. Image-only tap lists can be read with
+  `image-taplist` (Claude vision; see "Image-only menus").
 - Record skips and closures with the reason, as for Seattle.
 
 #### Survey, first pass (2026-10-12)
@@ -591,6 +591,30 @@ Franklin county towns, plus tourism-board and Washington Beer Blog lists.
   gone (404). Recheck once the new site is up; the old config is in git
   history.
 
+**Image-only menus (started 2026-12-02; waiting on the API key):**
+
+The `image-taplist` parser is committed (8a23415): Claude vision reads each
+menu image, and readings are cached by image content, so the API is called
+only when a venue posts a new image. No venue uses it yet. Remaining steps,
+in this order:
+
+1. Hal sets up an Anthropic API key (he will do this later).
+2. Run `scripts/try_image_menus.py` on the Mac with the key loaded, and
+   compare each venue's rows with its image before it goes live (about 30
+   cents in all).
+3. Put the key in `~/.config/freshies/env` on the droplet (see "Secrets" in
+   `deploy/digitalocean/README.md`); `run.sh` loads it.
+4. Add the venues to the site configs and drop them from `skipped_venues`:
+   Ounces, Halcyon, Human People (Roosevelt), Fast Fashion SoDo and Lower
+   Queen Anne (Seattle), and Rosenstadt (Portland; its festbier is on its
+   second drink page). Their settings are in the trial script. Halcyon's
+   taproom is now at 8564 Greenwood Ave N, so it becomes "Halcyon Brewing
+   (Greenwood)", not "(Tukwila)".
+
+Adding venues before step 3 makes them "Couldn't check" on every new image
+and sends one Healthchecks alert. Not included: Waltz (its On Tap gallery is
+now staff photos, not the board) and Salish Sea (site down with a TLS error).
+
 **Changes on 2026-12-02:** rechecked every `skipped_venues` entry with the
 scraper's own User-Agent (from a Mac, so droplet-only blocks such as
 untappd.com and Taplist.io were not rechecked). None became readable.
@@ -746,9 +770,9 @@ Roughly 30 to 40 venues; includes Sisters, Redmond, and Sunriver.
 ## Out of scope
 
 - New parsers, until the surveys show a platform that needs one.
-- OCR for image-only tap lists (deferred 2026-10-10). Hal, 2026-11-11: when
-  this is picked up, do Fast Fashion Brewing together with Salish Sea,
-  Halcyon, and Ounces. Fast Fashion (SoDo, 1723 1st Ave S, and Lower Queen
+- OCR for image-only tap lists: picked up 2026-12-02, see "Image-only menus"
+  below. Earlier notes (deferred 2026-10-10; Hal, 2026-11-11: do Fast Fashion
+  Brewing together with Salish Sea, Halcyon, and Ounces): Fast Fashion (SoDo, 1723 1st Ave S, and Lower Queen
   Anne, 16 Roy St.) posts each taproom's tap list only as a PNG on
   themasonryseattle.com (`/fast-fashion/`, section 4, and
   `/fast-fashion-lqa/`, section 2), clean text on black. The SoDo image of
