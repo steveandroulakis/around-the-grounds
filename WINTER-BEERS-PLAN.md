@@ -34,7 +34,9 @@ rather than fresh-hop events only.
    barrel-aged stouts**, whether or not the venue calls them a winter beer.
    Borderline beers go on the list, not off it. **Ciders count when they look
    holiday-focused** (decided 2026-11-06): a wassail, a hot spiced or mulled
-   cider, a cider with a winter or holiday name. A cider with no seasonal word
+   cider, a cider with a winter or holiday name. Spiced and chai ciders count
+   too (2026-12-02), by name and style or by the phrase "spiced cider" or
+   "chai cider" in a description (Channel Marker's Morning Glory Spiced Chai). A cider with no seasonal word
    stays off, which the seasonal patterns already ensure; there is no cider
    exclude.
 4. **Every list gets an out-of-season message** (step 3).

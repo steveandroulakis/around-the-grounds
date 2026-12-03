@@ -21,7 +21,7 @@ Built-in categories:
 - ``winter``: winter seasonals (winter ales, warmers, IPAs, and lagers;
   Christmas and holiday beers; named seasonals such as Jubelale, Jolly
   Roger, and High Camp), holiday-focused ciders (wassail, mulled, hot
-  spiced), barleywines and wheatwines, and barrel-aged or spiced stouts.
+  spiced, spiced, chai), barleywines and wheatwines, and barrel-aged or spiced stouts.
   Venues extend it with ``winter_include`` / ``winter_exclude``.
 
 A beer's description (``matches_description``) is checked against a
@@ -163,6 +163,10 @@ WINTER_INCLUDE = WINTER_CORE + [
     # says "spice", not "spiced", so pumpkin ciders stay on the pumpkin list.
     r"\bspiced\b.*\bcider\b",
     r"\bcider\b.*\bspiced\b",
+    # Chai ciders (Hal, 2026-12-02): Channel Marker's Morning Glory Spiced
+    # Chai, "brewed with a bold blend from Morning Glory Chai".
+    r"\bchai\b.*\bcider\b",
+    r"\bcider\b.*\bchai\b",
     r"\bspiced[\s-]+cranberr",  # Offset Spiced Cranberry
     r"\bcranberr\w*\s*(?:\+|&|and)?\s*spice",  # "CRANBERRY + SPICE"
     r"\bsugar[\s-]*plum",  # Reuben's Fresh! Sugar Plum
@@ -187,6 +191,10 @@ WINTER_INCLUDE = WINTER_CORE + [
 # ("our barrel-aged stock").
 WINTER_DESCRIPTION = WINTER_CORE + [
     rf"(?s)^(?!.*\bsour).*\b{_SPIRIT_BARREL}\b",
+    # Spiced and chai ciders, as set phrases: Morning Glory Spiced Chai is
+    # listed with no style, and only its description says "our Chai cider"
+    # (Hal, 2026-12-02).
+    r"\b(?:chai|spiced)[\s-]+ciders?\b",
 ]
 
 # category -> (include patterns, exclude patterns, config key prefix,

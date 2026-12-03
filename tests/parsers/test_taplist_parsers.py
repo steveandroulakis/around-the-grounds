@@ -865,6 +865,8 @@ class TestBevwerk:
             ("winter", "Happy Happy Joy Joy Festive IPA"),
             ("fresh-hop", "Slasher Fresh Hop Cascadian Dark Ale"),
             ("winter", "Anniversary Ale: Year 6 Barrel Aged Barleywine '26"),
+            # A chai cider, by its description ("our Chai cider").
+            ("winter", "Morning Glory Spiced Chai"),
             # A fresh hop kombucha, kept (Hal, 2026-12-02).
             ("fresh-hop", "Pineapple Hopside Down Fresh Hop Jun Kombucha"),
         ]

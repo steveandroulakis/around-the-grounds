@@ -490,6 +490,20 @@ class TestWinter:
     ) -> None:
         assert winter.matches_description(description, "Seasonal Special")
 
+    def test_chai_cider_matches(self, winter: ListingMatcher) -> None:
+        # Channel Marker's chai cider at Watershed: no style, and the name
+        # never says cider.
+        assert not winter.matches("Morning Glory Spiced Chai")
+        assert winter.matches_description(
+            "Warm up with our Chai cider, brewed with a bold blend from"
+            " Morning Glory Chai.",
+            "Morning Glory Spiced Chai",
+        )
+        assert winter.matches("Chai Cider")
+        assert winter.matches("Morning Glory", "Cider - Chai")
+        # A chai stout was already a spiced stout; chai alone is not enough.
+        assert not winter.matches("Chai Latte Pale Ale")
+
     @pytest.mark.parametrize(
         "description",
         [

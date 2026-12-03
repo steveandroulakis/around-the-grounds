@@ -159,7 +159,7 @@ lagers, Dunkels/Munich Dark, and Weizenbocks; not Dunkelweizen), `pumpkin`
 (pumpkin, gourd, jack-o'-lantern, calabaza), and `winter` (winter, Christmas,
 holiday, Noël, yule, Jul/Jule, and named seasonals such as Jubelale, Jolly
 Roger, Ol' Saint Nick, High Camp, and Sierra Nevada's Celebration; holiday
-ciders: wassail, mulled, spiced, and cranberry with spice; Scotch ales and
+ciders: wassail, mulled, spiced, chai, and cranberry with spice; Scotch ales and
 wee heavies (not light Scottish ales); doppelbocks (by style, or by name:
 Celebrator, Salvator, Optimator); fir-tip porters; solstice beers (not
 "Summer Solstice"); Belgian quads and Belgian strong ales, dark or golden
@@ -179,7 +179,8 @@ Uprise"), Festbier, Oktoberfest, Märzen, or Wiesn for `festbier` ("our
 yearly golden Festbier"), any `pumpkin` word ("brewed with roasted
 pumpkin"), and, for `winter`, only set phrases (winter ale, warmer, IPA, or
 lager; holiday or Christmas ale or beer; barleywine, wheatwine, wassail,
-mulled; aged in bourbon, whiskey, rum, brandy, or cognac barrels), so
+mulled; spiced or chai cider; aged in bourbon, whiskey, rum, brandy, or
+cognac barrels), so
 "perfect for winter nights" and "our barrel-aged stock" do not count. Harvest lager,
 Dunkel, and Weizenbock count only in the name or style.
 
