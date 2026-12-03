@@ -11,9 +11,10 @@ line anchors a card. Its name is the nearest box above it, in the same
 column, set in larger type (Pike Place's smaller descriptions sit between
 name and ABV; Ship Canal's styles sit right under the ABV line). A short
 box in the card is the style; the card's other text is its description
-(for matching). Text outside any card ("Ask your server about our fresh hop
-beers!…") becomes an entry of its own, so a note that names fresh hops
-still makes the list.
+(for matching); a section heading in large type just under an ABV line is
+not. Text outside any card ("Ask your server about our fresh hop beers!…")
+becomes an entry of its own, so a note that names fresh hops still makes the
+list; a heading that is only a category name ("Fresh Hop") does not.
 
 Config (``source_type: "canva"``)::
 
@@ -86,7 +87,17 @@ _MAX_GAP = 160.0
 _STYLE_GAP = 10.0
 # A name is set noticeably larger than its ABV line.
 _NAME_SCALE = 1.15
+# A box under an ABV line set this much larger is the next section's heading
+# (Pike Place's "Fresh Hop" sits right under a sour's ABV line), not a style.
+# Ship Canal's styles are about 1.3 times its ABV lines; headings are 2 or more.
+_HEADING_SCALE = 1.6
 _MAX_STYLE_LENGTH = 40
+# A section heading that is only a category name. Left alone it would become
+# a note, and a note naming fresh hops is listed as if it were a beer.
+_SECTION_LABEL = re.compile(
+    r"^(?:fresh[- ]?hops?|seasonals?|winter|festbiers?)(?:\s+(?:beers?|seasonals?))?$",
+    re.I,
+)
 
 
 @dataclass
@@ -227,7 +238,10 @@ def parse_design(page: Dict[str, Any]) -> List[TapEntry]:
                 and _same_column(b, abv)
                 and (
                     name.top <= b.top <= abv.top
-                    or abv.top < b.top <= abv.bottom + _STYLE_GAP
+                    or (
+                        abv.top < b.top <= abv.bottom + _STYLE_GAP
+                        and b.font < _HEADING_SCALE * abv.font
+                    )
                 )
             ]
             claimed.update(id(b) for b in members)
@@ -250,7 +264,11 @@ def parse_design(page: Dict[str, Any]) -> List[TapEntry]:
                 )
             )
         # Notes between cards; build_listings keeps them only if they match.
-        entries.extend(TapEntry(name=b.text) for b in boxes if id(b) not in claimed)
+        entries.extend(
+            TapEntry(name=b.text)
+            for b in boxes
+            if id(b) not in claimed and not _SECTION_LABEL.match(b.text)
+        )
     return entries
 
 

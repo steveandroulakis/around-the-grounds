@@ -728,13 +728,14 @@
     {
       "key": "old-stove-gardens-taps",
       "name": "Old Stove Gardens (Ballard)",
-      "url": "https://www.oldstove.com/menu?menu=gardens-drink-menu-new",
+      "url": "https://www.oldstove.com/menu?menu=gardens-drinks-new",
       "source_type": "html-taplist",
       "parser_config": {
-        "note": "Wix Menus page; ?menu=<slug> renders that menu server-side. The style follows IBU in each item's description line.",
+        "note": "Wix Menus page; ?menu=<slug> renders that menu server-side (the slug changed from gardens-drink-menu-new in late 2026). Each description reads \"Style. 5.6% ABV, 21 IBU\"; names are in capitals, so the style is the first mixed-case run before the ABV. The cocktail sections are skipped (\"Boozy Spiced Apple Cider\" is a cocktail).",
         "item": "[data-hook=\"item.root\"]",
         "name": "[data-hook=\"item.name\"]",
-        "style_pattern": "IBU\\s*/?\\s*(.+?)(?:\\s+-\\s|\\s+\\d+\\s*oz\\b|\\s+\\$|$)"
+        "style_pattern": "([A-Z][a-z][^.]*?)\\.\\s+[\\d.]+%\\s*ABV",
+        "exclude_sections": ["cocktails"]
       }
     },
     {

@@ -113,6 +113,44 @@ def test_ship_canal_layout_with_style_under_abv(html_fixtures_dir: Path) -> None
     ]
 
 
+def _box(text: str, top: float, left: float, width: float, font: float) -> dict:
+    """A Canva text box node, as decode_design returns them."""
+    return {
+        "A?": "K",
+        "A": top,
+        "B": left,
+        "D": width,
+        "C": font * 1.2,
+        "a": {"C": {"A": [text], "C": [{"G": f"{font}px"}]}},
+    }
+
+
+def test_section_heading_under_abv_line_is_not_a_style() -> None:
+    # Pike Place's December 2026 list: the "Fresh Hop" heading sits right
+    # under Black Currant Sour's ABV line. It is not the sour's style, and on
+    # its own it is not a fresh hop beer either.
+    page = {
+        "c": [
+            _box("Black Currant Sour", 625, 43, 151, 20.0),
+            _box(
+                "Our newest sour! Bursting with bold blackcurrant", 651, 43, 208, 12.0
+            ),
+            _box("4.4% ABV | 8 IBU", 753, 43, 123, 14.0),
+            _box("Fresh Hop", 770, -28, 342, 28.0),
+            _box("FH Dolcita", 806, 44, 90, 20.0),
+            _box("An unfiltered West Coast-style Pilsner", 832, 43, 208, 12.0),
+            _box("5.4% ABV | 25 IBU", 965, 43, 119, 13.3335),
+        ]
+    }
+    entries = parse_design(page)
+    by_name = {e.name: e for e in entries}
+
+    assert by_name["Black Currant Sour"].style is None
+    assert "Fresh Hop" not in by_name
+    events = build_listings(VENUE, entries, "canva", LOGGER)
+    assert [(e.category, e.title) for e in events] == [("fresh-hop", "FH Dolcita")]
+
+
 def test_blocked_page_raises() -> None:
     with pytest.raises(ValueError, match="no design data"):
         decode_design("<html><title>Unsupported client – Canva</title></html>")

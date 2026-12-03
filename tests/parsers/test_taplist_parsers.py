@@ -474,19 +474,26 @@ class TestHtmlTaplistVenues:
             CONFIGS["old_stove_gardens"],
         )
         by_name = {e.name: e for e in entries}
-        # The style comes after IBU in the description line.
-        assert by_name["STRATA FRESH HOP"] == TapEntry(
-            "STRATA FRESH HOP", style="West Coast IPA", abv="7.7%"
+        # The style leads the description line ("Style. 5.4% ABV, 25+ IBU").
+        assert by_name["DOLCITA FRESH HOP"] == TapEntry(
+            "DOLCITA FRESH HOP", style="West Coast Pilsner", abv="5.4%"
         )
         assert by_name["THE CLAW"].style == "Smoked Märzen"
+        assert by_name["2025 CASTAWAY"].style == "Barrel Aged Barley Wine"
+        # Cocktail sections are skipped.
+        assert "BOOZY SPICED APPLE CIDER" not in by_name
         venue = _SITE_VENUES["old-stove-gardens-taps"]
         events = build_listings(venue, entries, "html", LOGGER)
         assert [(e.category, e.title) for e in events] == [
             ("festbier", "FESTBIER"),
             ("festbier", "THE CLAW"),
             ("winter", "2025 CASTAWAY"),  # barrel-aged barleywine
-            ("fresh-hop", "STRATA FRESH HOP"),
+            ("fresh-hop", "DOLCITA FRESH HOP"),
+            ("fresh-hop", "MOSAIC FRESH HOP"),
+            ("fresh-hop", "CITRA FRESH HOP"),
             ("pumpkin", "PUMPKIN ALE"),
+            ("pumpkin", "SPICED PUMPKIN CIDER"),
+            ("winter", "SPICED PUMPKIN CIDER"),
         ]
 
     def test_growler_guys(self, html_fixtures_dir: Path) -> None:
