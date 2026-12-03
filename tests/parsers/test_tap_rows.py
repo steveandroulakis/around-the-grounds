@@ -12,6 +12,7 @@ from aioresponses import aioresponses
 from around_the_grounds.config.loader import load_site_config
 from around_the_grounds.models import Venue
 from around_the_grounds.parsers.generic.listing_common import build_listings
+from around_the_grounds.parsers.generic.listing_common import EmptyTapListError
 from around_the_grounds.parsers.generic.tap_rows import TapRowsParser, parse_tap_rows
 from around_the_grounds.parsers.registry import ParserRegistry
 from around_the_grounds.utils.host_throttle import listing_throttle
@@ -148,9 +149,12 @@ async def test_server_error_raises() -> None:
 
 
 @pytest.mark.asyncio
-async def test_empty_list_is_not_an_error() -> None:
+async def test_empty_list_is_reported_as_not_checked() -> None:
+    # 2026-12-02: an empty tap list is reported as a failed check (shown as
+    # "Couldn't check"), not as "checked, nothing on" (EmptyTapListError).
     parser = TapRowsParser(_venue(rows_url=URL))
     with aioresponses() as mocked:
         mocked.get(URL, body="[[]]")
         async with aiohttp.ClientSession() as session:
-            assert await parser.parse(session) == []
+            with pytest.raises(EmptyTapListError):
+                await parser.parse(session)

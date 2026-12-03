@@ -83,6 +83,26 @@ except Exception as e:
 
 **Exit behavior**: Skip venue, continue with others
 
+### Empty Tap Lists
+
+**Types**: A tap-list source answers normally but yields no entries at all:
+a menu page that moved and now renders nothing, a redesign that changed the
+markup the selectors expect, or an API that returns an empty list.
+
+**Handling**: `build_listings` raises `EmptyTapListError` (a `ValueError`)
+when it sees zero entries. The coordinator reports it as a failed venue with
+error type `Empty Tap List` and the summary line "No beers found on the tap
+list for: <venue>". It is not retried. A menu with beers but none in season
+is normal and is not an error.
+
+**Why**: an empty source used to look like a clean run, and the pages then
+told visitors "Checked, no fresh hop beers on right now" about places that
+were never read (Old Stove Gardens' renamed menu, Outer Planet's redesign,
+2026-12-02). As a failed venue it is named in `failed_venues`, so the pages
+say "Couldn't check some lists this time", and the run exits 2.
+
+**Exit behavior**: Skip venue, continue with others
+
 ### Vision API Errors
 
 **Types**: Image analysis failures, API timeouts, rate limiting
@@ -252,6 +272,7 @@ Permanent issues that won't resolve on retry:
 - HTTP 404 (Not Found)
 - HTTP 403 (Forbidden)
 - Parser errors (invalid HTML structure)
+- Empty tap lists (a source that yields no entries)
 - Configuration errors (missing parser, unsupported source_type)
 - Validation errors (invalid data format)
 

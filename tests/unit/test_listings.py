@@ -15,9 +15,16 @@ import pytest
 from around_the_grounds.config.loader import load_site_config
 from around_the_grounds.main import _write_calendar_file, generate_web_data
 from around_the_grounds.models import Event, Venue
-from around_the_grounds.parsers.generic.listing_common import TapEntry, build_listings
+from around_the_grounds.parsers.generic.listing_common import (
+    EmptyTapListError,
+    TapEntry,
+    build_listings,
+)
 from around_the_grounds.parsers.registry import ParserRegistry
-from around_the_grounds.scrapers.coordinator import ScraperCoordinator
+from around_the_grounds.scrapers.coordinator import (
+    EMPTY_TAP_LIST,
+    ScraperCoordinator,
+)
 from around_the_grounds.temporal.activities import (
     DeploymentActivities,
     ScrapeActivities,
@@ -85,6 +92,58 @@ class TestMissingTimeWarning:
         assert len(events) == 2
         # Only the timeless ordinary event counts toward the warning.
         assert "1/2 events from The Growler Guys are missing start_time" in caplog.text
+
+
+class TestEmptyTapList:
+    """A tap list with no entries at all is a failed check, not "nothing on"
+    (Old Stove Gardens' menu slug changed and the page rendered no items)."""
+
+    VENUE = Venue(
+        "gardens-taps",
+        "Old Stove Gardens (Ballard)",
+        "https://www.oldstove.com/menu?menu=gone",
+        "html-taplist",
+        {"item": '[data-hook="item.root"]', "name": '[data-hook="item.name"]'},
+    )
+
+    def test_no_entries_raises(self) -> None:
+        with pytest.raises(EmptyTapListError, match="no entries on the tap list"):
+            build_listings(self.VENUE, [], "html", logging.getLogger(__name__))
+
+    def test_entries_without_matches_are_fine(self) -> None:
+        entries = [TapEntry("Pilsner", style="Czech Pilsner", abv="4.2%")]
+        assert build_listings(self.VENUE, entries, "html", logging.getLogger()) == []
+
+    @pytest.mark.asyncio
+    async def test_coordinator_reports_it_as_a_failed_venue(self) -> None:
+        page = "<html><body><p>Menu coming soon</p></body></html>"
+        with patch(
+            "around_the_grounds.parsers.generic.html_taplist.fetch_listing_text",
+            AsyncMock(return_value=page),
+        ):
+            events, error = await ScraperCoordinator().scrape_one(self.VENUE)
+
+        assert events == []
+        assert error is not None
+        assert error.error_type == EMPTY_TAP_LIST
+        assert error.to_user_message() == (
+            "No beers found on the tap list for: Old Stove Gardens (Ballard)"
+        )
+
+    @pytest.mark.asyncio
+    async def test_failed_venues_name_it_so_pages_say_not_checked(self) -> None:
+        site = load_site_config("seattle-freshies")
+        venue = next(v for v in site.venues if v.key == "old-stove-gardens-taps")
+        page = "<html><body></body></html>"
+        with patch(
+            "around_the_grounds.parsers.generic.html_taplist.fetch_listing_text",
+            AsyncMock(return_value=page),
+        ):
+            _, error = await ScraperCoordinator().scrape_one(venue)
+        assert error is not None
+
+        data = await generate_web_data([], site=site, failed_venue_keys=[venue.key])
+        assert {"key": venue.key, "name": venue.name} in data["failed_venues"]
 
 
 class TestWebData:

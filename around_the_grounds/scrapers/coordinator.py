@@ -13,6 +13,7 @@ except ImportError:
 
 from ..models import Venue, Event
 from ..parsers import ParserRegistry
+from ..parsers.generic.listing_common import EmptyTapListError
 from ..utils.listing_matcher import ListingMatcher
 
 # Beer events that belong to no seasonal category: festivals, releases,
@@ -43,6 +44,11 @@ EVENT_EXCLUDE = [
 ]
 
 
+# A tap-list source that answered with no entries at all (see
+# EmptyTapListError); reported like a failure, worded differently.
+EMPTY_TAP_LIST = "Empty Tap List"
+
+
 class ScrapingError:
     """Represents an error that occurred during scraping."""
 
@@ -64,6 +70,8 @@ class ScrapingError:
 
     def to_user_message(self) -> str:
         """Create a user-facing summary of the scraping failure."""
+        if self.error_type == EMPTY_TAP_LIST:
+            return f"No beers found on the tap list for: {self.venue.name}"
         return f"Failed to fetch information for: {self.venue.name}"
 
 
@@ -92,9 +100,7 @@ class ScraperCoordinator:
         # Build venue order mapping from config list order so that events
         # within the same day are sorted by the venue's position in the
         # site config, matching the reference site's display order.
-        venue_order: Dict[str, int] = {
-            v.key: idx for idx, v in enumerate(venues)
-        }
+        venue_order: Dict[str, int] = {v.key: idx for idx, v in enumerate(venues)}
         event_windows = self._event_windows(venues)
 
         connector = aiohttp.TCPConnector(limit=self.max_concurrent)
@@ -237,6 +243,16 @@ class ScraperCoordinator:
                     f"Network error scraping {venue.name}, retrying in {wait_time}s..."
                 )
                 await asyncio.sleep(wait_time)
+
+            except EmptyTapListError as e:
+                error = ScrapingError(
+                    venue=venue,
+                    error_type=EMPTY_TAP_LIST,
+                    message=str(e),
+                    details=str(e),
+                )
+                self.logger.error(f"Empty tap list: {e}")
+                return [], error
 
             except ValueError as e:
                 error = ScrapingError(

@@ -44,6 +44,16 @@ _MINOR_WORDS = frozenset(
 )
 
 
+class EmptyTapListError(ValueError):
+    """A tap-list source answered but yielded no entries at all.
+
+    Not the same as no seasonal beers: a menu with beers but none in season is
+    normal. An empty one almost always means the page moved or changed shape
+    (Old Stove Gardens' menu slug, 2026-12-02), and treating it as "checked,
+    nothing on" would tell visitors something untrue.
+    """
+
+
 @dataclass
 class TapEntry:
     name: str
@@ -211,6 +221,9 @@ def build_listings(
 ) -> List[Event]:
     """Keep entries matching any of the venue's categories as listing events.
 
+    Raises EmptyTapListError when there are no entries at all, so the venue
+    is reported as not checked rather than as having nothing on.
+
     An entry matching several categories (a "Fresh Hop Festbier") yields one
     listing per category. Exact repeats are dropped; style is part of an
     entry's identity because a venue can pour two beers with the same name
@@ -259,5 +272,9 @@ def build_listings(
                     category=matcher.category,
                 )
             )
+    if total == 0:
+        raise EmptyTapListError(
+            f"{venue.name}: no entries on the tap list (has the menu moved?)"
+        )
     logger.info(f"{venue.name}: {len(events)} listings from {total} tap-list entries")
     return events
