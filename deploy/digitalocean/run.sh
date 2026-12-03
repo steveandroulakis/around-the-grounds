@@ -71,12 +71,13 @@ echo "$(now) $SITE_KEY: starting refresh into $WEB_ROOT"
 # -n: if this site's previous run is still going, skip this one rather than
 # pile up (exit 75). --no-sync: never change the environment from cron; run
 # `uv sync` after pulls. timeout: a hung scrape would hold the queue lock and
-# block every site (exit 124). A normal run takes a few minutes.
+# block every site (exit 124). A normal run takes a few minutes. --foreground
+# keeps Ctrl-C working when this is run by hand.
 started=$(mktemp)
 trap 'rm -f "$started"' EXIT
 flock -n -E 75 "$LOCK_FILE" \
     flock -w "$QUEUE_WAIT" -E 75 "$QUEUE_LOCK" \
-    timeout -k 30 "${RUN_TIMEOUT:-900}" \
+    timeout --foreground -k 30 "${RUN_TIMEOUT:-900}" \
     uv run --no-sync around-the-grounds \
         --site "$SITE_KEY" --output-dir "$WEB_ROOT"
 status=$?

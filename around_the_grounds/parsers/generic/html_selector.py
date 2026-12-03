@@ -259,7 +259,7 @@ class HtmlSelectorParser(BaseParser):
                 self._parse_single_time(start_text, date, default_period=end_period)
                 or start_time
             )
-            if start_time and end_time and start_time > end_time:
+            if start_time and end_time and start_time >= end_time:
                 start_time = (
                     self._parse_single_time(
                         start_text, date, default_period=other_half[end_period]

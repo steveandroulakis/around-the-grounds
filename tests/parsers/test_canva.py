@@ -12,6 +12,7 @@ from aioresponses import aioresponses
 
 from around_the_grounds.config.loader import load_site_config
 from around_the_grounds.models import Venue
+from around_the_grounds.parsers.base import EmptyTapListError
 from around_the_grounds.parsers.generic.canva import (
     BROWSER_HEADERS,
     CanvaParser,
@@ -164,6 +165,22 @@ def test_holiday_notice_is_not_a_beer(note: str) -> None:
     }
     events = build_listings(VENUE, parse_design(page), "canva", LOGGER)
     assert [e.title for e in events] == ["FH Dolcita"]
+
+
+@pytest.mark.asyncio
+async def test_design_without_abv_lines_is_a_failed_venue(
+    html: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A restyled menu must not count as checked with nothing on."""
+    page = {"c": [_box("A clean and tasty Oktoberfest lager", 651, 43, 208, 12.0)]}
+    monkeypatch.setattr(
+        "around_the_grounds.parsers.generic.canva.decode_design", lambda _: page
+    )
+    with aioresponses() as m:
+        m.get(VENUE.parser_config["design_url"], status=200, body=html)
+        async with aiohttp.ClientSession() as session:
+            with pytest.raises(EmptyTapListError):
+                await CanvaParser(VENUE).parse(session)
 
 
 def test_blocked_page_raises() -> None:

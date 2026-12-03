@@ -352,8 +352,8 @@ async def deploy_to_web(
     """Generate web data and deploy to Vercel via git."""
     # Never let a site without a target repo fall through to GIT_REPOSITORY_URL /
     # DEFAULT_GIT_REPOSITORY: a root-mode deploy force-pushes, which would
-    # overwrite another site's repository. It is a failure because someone asked
-    # for this deploy; `--site all` leaves such sites out before scraping.
+    # overwrite another site's repository. (The CLI leaves such sites out before
+    # scraping; this guards other callers.)
     if site and not site.target_repo and not git_repo_url:
         print(
             f"❌ Not deploying: site '{site.key}' has no target_repo "
@@ -959,14 +959,6 @@ async def async_main(args: argparse.Namespace) -> int:
         if not sites:
             print("No site configs found in config/sites/")
             return 1
-        if args.deploy and not getattr(args, "git_repo", None):
-            # Sites published some other way (e.g. --output-dir) have nowhere to
-            # deploy to. Scraping them anyway would cost minutes and let their
-            # venue failures set the exit code for the sites that do deploy.
-            skipped = [site.key for site in sites if not site.target_repo]
-            if skipped:
-                print(f"⏭️  No target_repo, not deployed: {', '.join(skipped)}")
-            sites = [site for site in sites if site.target_repo]
     elif site_key:
         try:
             sites = [load_site_config(site_key)]
@@ -979,6 +971,18 @@ async def async_main(args: argparse.Namespace) -> int:
             sites = [load_site_config("ballard-food-trucks")]
         except FileNotFoundError:
             print("❌ Default site 'ballard-food-trucks' not found")
+            return 1
+
+    if args.deploy and not getattr(args, "git_repo", None):
+        # Sites published some other way (e.g. --output-dir) have nowhere to
+        # deploy to. Scraping them anyway would cost minutes and let their
+        # venue failures set the exit code for the sites that do deploy.
+        skipped = [site.key for site in sites if not site.target_repo]
+        if skipped:
+            print(f"⏭️  No target_repo, not deployed: {', '.join(skipped)}")
+        sites = [site for site in sites if site.target_repo]
+        if not sites:
+            print("❌ Nothing to deploy: set target_repo or pass --git-repo")
             return 1
 
     output_dir = getattr(args, "output_dir", None)

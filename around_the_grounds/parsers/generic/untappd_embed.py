@@ -40,12 +40,11 @@ EMBED_URL = "https://business.untappd.com/locations/{location_id}/themes/{theme_
 
 _INNER_HTML = re.compile(r'innerHTML\s*=\s*"((?:[^"\\]|\\.)*)"', re.S)
 
-# Headings of tabs and sections that are not on tap now, unless the heading
-# also says it is ("Draft & To-Go").
-_OFF_TAP = re.compile(
-    r"\b(?:on[\s-]*deck|coming[\s-]*soon|to[\s-]*go|take[\s-]*home|bottles?|cans?"
-    r"|canned|cooler)\b",
-    re.I,
+# Headings of tabs and sections that are not on tap now: not yet, or packaged
+# (unless the heading also says draft or tap, as in "Draft & To-Go").
+_NOT_YET = re.compile(r"\b(?:on[\s-]*deck|coming[\s-]*soon)\b", re.I)
+_PACKAGED = re.compile(
+    r"\b(?:to[\s-]*go|take[\s-]*home|bottles?|cans?|canned|cooler)\b", re.I
 )
 _ON_TAP = re.compile(r"\b(?:draft|draught|taps?)\b", re.I)
 
@@ -109,7 +108,11 @@ def _description(item: Tag) -> Optional[str]:
 
 
 def _is_off_tap(heading: Optional[str]) -> bool:
-    return bool(heading and _OFF_TAP.search(heading) and not _ON_TAP.search(heading))
+    if not heading:
+        return False
+    if _NOT_YET.search(heading):
+        return True
+    return bool(_PACKAGED.search(heading)) and not _ON_TAP.search(heading)
 
 
 def _poured_items(scope: Any) -> Iterator[Tag]:

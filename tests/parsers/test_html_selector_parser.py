@@ -397,6 +397,7 @@ class TestHtmlSelectorParser:
             ("10pm-2", ((22, 0), (2, 0))),
             ("7:00 - 10:00 PM", ((19, 0), (22, 0))),
             ("19:00-10pm", ((19, 0), (22, 0))),  # 24-hour start kept
+            ("10:00-10pm", ((10, 0), (22, 0))),
         ],
     )
     def test_parse_time_range_period_from_either_side(

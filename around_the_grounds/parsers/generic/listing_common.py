@@ -23,7 +23,7 @@ from ..base import EmptyTapListError
 DEFAULT_TIMEZONE = "America/Los_Angeles"
 
 # One ABV number: "6.5", "7,9" (decimal comma), "11+".
-_NUM = r"(?<![\d.,])(\d{1,2}(?:[.,]\d+)?)\+?"
+_NUM = r"(?<![\d.])(?<!\d,)(\d{1,2}(?:[.,]\d+)?)\+?"
 # Numbers marked both "%" and "ABV" come first, so that a neighbouring IBU
 # ("IBU 35 ABV 6.5%", "5.4% ABV 35 IBU") is not read as the ABV.
 _ABV_PATTERNS = [
@@ -34,7 +34,7 @@ _ABV_PATTERNS = [
     re.compile(rf"(?<!%)(?<!%\s)ABV[:\s|]*{_NUM}", re.I),
     re.compile(rf"{_NUM}\s*%"),
 ]
-# Nothing on a beer list is stronger; a larger number is something else
+# Almost nothing on a beer list is stronger; a larger number is something else
 # ("50% wheat").
 _MAX_ABV = 25.0
 

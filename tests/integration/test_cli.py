@@ -580,6 +580,26 @@ class TestExitCodes:
         assert mock_deploy.await_count == 1
         assert "not deployed: published-elsewhere" in capsys.readouterr().out
 
+    @pytest.mark.parametrize(
+        "argv,code,scraped",
+        [
+            (["--deploy"], 1, 0),  # refused before scraping, in season or not
+            (["--deploy", "--git-repo", "https://github.com/x/y.git"], 0, 1),
+            ([], 0, 1),
+        ],
+    )
+    def test_single_site_with_no_target(
+        self, argv: List[str], code: int, scraped: int
+    ) -> None:
+        site = self._site("published-elsewhere")
+        site.target_repo = ""
+        scrape = AsyncMock(return_value=([], []))
+        with patch(
+            "around_the_grounds.main.load_site_config", return_value=site
+        ), patch("around_the_grounds.main.scrape_site", scrape):
+            assert main(["--site", site.key, *argv]) == code
+        assert scrape.await_count == scraped
+
     def test_deploy_skipped_when_no_events_and_no_errors(self, capsys: Any) -> None:
         assert self._run(["--deploy"], [([], [])]) == 0
         assert self.deploy_calls == 0

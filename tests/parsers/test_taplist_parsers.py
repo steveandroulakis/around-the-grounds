@@ -122,6 +122,9 @@ def test_source_types_are_registered(source_type: str, parser: type) -> None:
         ("11+% ABV 40IBU", "11%"),  # Bent Shovel
         ("Paulaner Salvator 7,9% ABV", "7.9%"),  # Die Bierstube: decimal comma
         ("IBU 35 ABV 6.5%", "6.5%"),
+        ("IBU 20 ABV 6.5%", "6.5%"),
+        ("IPA,6.5%", "6.5%"),
+        ("112% of goal", None),  # not 12%
         ("ABV 7.2 IBU 51", "7.2%"),  # Stickmen
         ("50% wheat & 50% pilsner malt", None),
         ("xx% ABV | 20 IBU", None),

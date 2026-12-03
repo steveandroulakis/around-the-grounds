@@ -166,7 +166,7 @@ What alerts (one email when a check goes down, one when it comes back up):
 | Run | Ping |
 |-----|------|
 | No run at all within the period plus grace | Down (the check times out) |
-| 1: nothing published | Failure |
+| 1: nothing published; 124: hung and stopped; 0 or 2 without writing `data.json` (e.g. `uv` could not start) | Failure |
 | 2: some venues failed, and one of them did not fail last time | Failure, then success on the next run if nothing else broke |
 | 2: the same venues failed as last time | Success |
 | 0, or 75 (skipped) | Success |

@@ -207,6 +207,7 @@ class TestUntappdEmbedDecoding:
             ("Beer Bottles & Cans", False),
             ("Coming Soon", False),
             ("On Deck", False),
+            ("Coming Soon On Tap", False),
             ("Beers On Tap", True),
             ("Draft & To-Go", True),
         ],
@@ -226,6 +227,14 @@ class TestUntappdEmbedDecoding:
         assert [e.name for e in parse_embed_menu(html)] == (
             ["Jubelale"] if poured else []
         )
+
+    def test_section_description_does_not_hide_its_beers(self) -> None:
+        html = (
+            '<div class="section-heading"><h3 class="section-name">Seasonals</h3>'
+            "<p>Also available in cans to go</p></div>"
+            '<div class="menu-item"><h4 class="item-name"><a>Jubelale</a></h4></div>'
+        )
+        assert [e.name for e in parse_embed_menu(html)] == ["Jubelale"]
 
     def test_script_without_menu_raises(self) -> None:
         with pytest.raises(ValueError, match="no menu HTML"):

@@ -33,7 +33,13 @@ exec "$@"
 """
 # Like timeout(1), which macOS lacks: skip the options and the duration.
 TIMEOUT_STUB = """#!/usr/bin/env bash
-while [[ "$1" == -* ]]; do shift 2; done
+echo "timeout $*" >> "$CALLS"
+while [[ "$1" == -* ]]; do
+    case "$1" in
+        -k) shift 2 ;;
+        *) shift ;;
+    esac
+done
 shift
 exec "$@"
 """
@@ -137,6 +143,15 @@ def test_seattle_keeps_its_existing_paths(tmp_path: Path, fake_repo: Path) -> No
         "--output-dir /var/www/seattlefreshies.com"
     )
     assert calls[0].startswith("flock -n -E 75 /tmp/seattle-freshies.lock ")
+
+
+def test_a_hung_scrape_is_stopped(tmp_path: Path, fake_repo: Path) -> None:
+    """Inside the locks, so that stopping it frees them for the other sites."""
+    _run(tmp_path, fake_repo, ["seattle-freshies"], {"RUN_TIMEOUT": "60"})
+
+    calls = _calls(tmp_path)
+    assert [c.split()[0] for c in calls] == ["flock", "flock", "timeout", "uv"]
+    assert calls[2].startswith("timeout --foreground -k 30 60 uv run ")
 
 
 def test_site_key_argument_picks_the_site_and_its_web_root(
