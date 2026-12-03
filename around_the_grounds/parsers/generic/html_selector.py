@@ -15,12 +15,10 @@ matches); its ``href`` becomes ``Event.url``, resolved against the venue URL.
 source that lists events at other venues; it becomes ``Event.place``.
 """
 
-import re
-
 import logging
+import re
 from datetime import datetime
-from typing import Any, Dict, List, Optional
-
+from typing import List, Optional
 from urllib.parse import urljoin
 
 import aiohttp
@@ -57,6 +55,7 @@ class HtmlSelectorParser(BaseParser):
         # Optional: convert timezone-aware dates (e.g. ISO "...Z" attributes)
         # to this zone so a late-evening UTC timestamp keeps its local day.
         tz_name: Optional[str] = config.get("timezone")
+        zone = ZoneInfo(tz_name) if tz_name else None
         try:
             date_pattern = self._compile(config.get("date_pattern"))
             time_pattern = self._compile(config.get("time_pattern"))
@@ -85,13 +84,14 @@ class HtmlSelectorParser(BaseParser):
                 date_format=date_format,
                 date_pattern=date_pattern,
                 time_pattern=time_pattern,
+                zone=zone,
             )
             if event:
                 if link_selector:
                     event.url = self._event_url(container, link_selector)
                 if place_selector:
                     event.place = self._event_place(container, place_selector)
-                events.append(self._localize(event, tz_name) if tz_name else event)
+                events.append(event)
 
         self.logger.info(
             f"HtmlSelectorParser: {len(events)} events from {self.venue.url}"
@@ -109,6 +109,7 @@ class HtmlSelectorParser(BaseParser):
         date_format: str,
         date_pattern: Optional["re.Pattern[str]"] = None,
         time_pattern: Optional["re.Pattern[str]"] = None,
+        zone: Optional[ZoneInfo] = None,
     ) -> Optional[Event]:
         """Extract a single Event from one HTML container."""
         try:
@@ -134,6 +135,8 @@ class HtmlSelectorParser(BaseParser):
             date = self._parse_date(date_text, date_format)
             if not date:
                 return None
+            if zone is not None and date.tzinfo is not None:
+                date = date.astimezone(zone).replace(tzinfo=None)
 
             start_time: Optional[datetime] = None
             end_time: Optional[datetime] = None
@@ -202,21 +205,6 @@ class HtmlSelectorParser(BaseParser):
             return None
         return (m.group(1) if pattern.groups else m.group(0)).strip() or None
 
-    @staticmethod
-    def _localize(event: Event, tz_name: str) -> Event:
-        """Convert the event's timezone-aware datetimes to naive *tz_name* time."""
-        zone = ZoneInfo(tz_name)
-
-        def local(value: Optional[datetime]) -> Optional[datetime]:
-            if value is None or value.tzinfo is None:
-                return value
-            return value.astimezone(zone).replace(tzinfo=None)
-
-        event.date = local(event.date) or event.date
-        event.start_time = local(event.start_time)
-        event.end_time = local(event.end_time)
-        return event
-
     def _parse_date(self, text: str, date_format: str) -> Optional[datetime]:
         """Parse a date string using the configured format or dateutil auto-parse."""
         text = text.strip()
@@ -236,41 +224,48 @@ class HtmlSelectorParser(BaseParser):
 
     @staticmethod
     def _extract_period(text: str) -> Optional[str]:
-        """Extract AM/PM period from a time string, if present."""
-        m = re.search(r"(am|pm)", text, re.IGNORECASE)
+        """Extract the AM/PM period of a time string ('7pm', not 'jam'), if any."""
+        m = re.search(r"\d\s*(am|pm)\b", text, re.IGNORECASE)
         return m.group(1).lower() if m else None
 
     def _parse_time_range(self, text: str, date: datetime) -> tuple:
         """Parse a time range like '7:00 PM - 10:00 PM' relative to date.
 
-        Carries forward AM/PM from the start part when the end part lacks it,
-        e.g. '5pm-8:30' → start=17:00, end=20:30, and back from the end when
-        only it has one: '1-7pm' → 13:00-19:00, '11-2pm' → 11:00-14:00.
+        When only one side says AM or PM the other takes it too ('5pm-8:30' →
+        17:00-20:30, '1-7pm' → 13:00-19:00), unless that puts the end before
+        the start, in which case it is in the other half of the day ('11am-5'
+        → 11:00-17:00, '11-2pm' → 11:00-14:00). A 24-hour start is kept as
+        written ('19:00-10pm').
         """
         parts = re.split(r"\s*[-–—]\s*", text, maxsplit=1)
-        start_time: Optional[datetime] = None
-        end_time: Optional[datetime] = None
+        start_text = parts[0].strip()
+        start_time = self._parse_single_time(start_text, date)
+        if len(parts) == 1:
+            return start_time, None
 
-        start_period: Optional[str] = None
-        if parts:
-            start_period = self._extract_period(parts[0])
-            start_time = self._parse_single_time(parts[0].strip(), date)
+        other_half = {"am": "pm", "pm": "am"}
+        end_text = parts[1].strip()
+        start_period = self._extract_period(start_text)
+        end_period = self._extract_period(end_text)
+        end_time = self._parse_single_time(end_text, date, default_period=start_period)
 
-        if len(parts) > 1:
-            end_time = self._parse_single_time(
-                parts[1].strip(), date, default_period=start_period
-            )
-            end_period = self._extract_period(parts[1])
-            if start_period is None and end_period:
-                start_time = self._parse_single_time(
-                    parts[0].strip(), date, default_period=end_period
+        if start_period and not end_period:
+            if start_time and end_time and end_time <= start_time:
+                end_time = self._parse_single_time(
+                    end_text, date, default_period=other_half[start_period]
                 )
-                # "11-2pm": a start later than the end is in the other half.
-                if start_time and end_time and start_time > end_time:
-                    other = "am" if end_period == "pm" else "pm"
-                    start_time = self._parse_single_time(
-                        parts[0].strip(), date, default_period=other
+        elif end_period and not start_period:
+            start_time = (
+                self._parse_single_time(start_text, date, default_period=end_period)
+                or start_time
+            )
+            if start_time and end_time and start_time > end_time:
+                start_time = (
+                    self._parse_single_time(
+                        start_text, date, default_period=other_half[end_period]
                     )
+                    or start_time
+                )
 
         return start_time, end_time
 
@@ -285,6 +280,9 @@ class HtmlSelectorParser(BaseParser):
         When the text has no AM/PM suffix and *default_period* is provided,
         the default is used instead (enables carry-forward from the start time),
         and a bare hour ("1") is accepted.
+
+        A clock time printed on a page is local to the venue, so the result is
+        naive even when *date* came from a UTC timestamp.
         """
         m = re.search(r"(\d{1,2}):(\d{2})\s*(am|pm)?", text, re.IGNORECASE)
         if not m:
@@ -309,6 +307,8 @@ class HtmlSelectorParser(BaseParser):
             hour = 0
 
         try:
-            return date.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            return date.replace(
+                hour=hour, minute=minute, second=0, microsecond=0, tzinfo=None
+            )
         except ValueError:
             return None

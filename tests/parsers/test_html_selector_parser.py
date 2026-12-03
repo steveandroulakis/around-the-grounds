@@ -393,6 +393,10 @@ class TestHtmlSelectorParser:
             ("11-2pm", ((11, 0), (14, 0))),  # start later than end: other half
             ("6:30-9pm", ((18, 30), (21, 0))),
             ("5pm-8", ((17, 0), (20, 0))),  # bare end hour takes the start's
+            ("11am-5", ((11, 0), (17, 0))),  # end before start: other half
+            ("10pm-2", ((22, 0), (2, 0))),
+            ("7:00 - 10:00 PM", ((19, 0), (22, 0))),
+            ("19:00-10pm", ((19, 0), (22, 0))),  # 24-hour start kept
         ],
     )
     def test_parse_time_range_period_from_either_side(
@@ -404,6 +408,49 @@ class TestHtmlSelectorParser:
         start, end = parser._parse_time_range(text, datetime(2026, 10, 17))
         assert start is not None and end is not None
         assert ((start.hour, start.minute), (end.hour, end.minute)) == expected
+
+    def test_am_inside_a_word_is_not_a_period(self) -> None:
+        from datetime import datetime
+
+        parser = HtmlSelectorParser(_make_venue())
+        start, end = parser._parse_time_range(
+            "12:00 - Family Jam", datetime(2026, 10, 17)
+        )
+        assert start == datetime(2026, 10, 17, 12, 0)
+        assert end is None
+
+    @pytest.mark.parametrize("tz_name", [None, "America/New_York"])
+    def test_clock_times_are_local_when_the_date_is_utc(self, tz_name: str) -> None:
+        """Young Ethel's puts a UTC timestamp in the attribute, local hours in text.
+
+        A start time kept in UTC reads correctly on the page but lands hours
+        early in the calendar feed.
+        """
+        from datetime import datetime
+
+        config = {
+            "event_container": "li",
+            "title_selector": "span",
+            "date_selector": "time",
+            "date_attribute": "datetime",
+            "time_selector": "time",
+        }
+        if tz_name:
+            config["timezone"] = tz_name
+        parser = HtmlSelectorParser(_make_venue(parser_config=config))
+        html = (
+            '<li><span>Matinee</span><time datetime="2026-12-05T12:00:00.000Z">'
+            "3-6pm</time></li>"
+        )
+        with patch.object(
+            parser, "fetch_page", AsyncMock(return_value=BeautifulSoup(html, "lxml"))
+        ):
+            import asyncio
+
+            events = asyncio.run(parser.parse(MagicMock()))
+
+        assert events[0].start_time == datetime(2026, 12, 5, 15, 0)
+        assert events[0].end_time == datetime(2026, 12, 5, 18, 0)
 
     def test_bare_hour_without_any_period_is_not_a_time(self) -> None:
         from datetime import datetime
