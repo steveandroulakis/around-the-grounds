@@ -10,6 +10,7 @@
 # Overridable via environment: REPO_DIR, WEB_ROOT, LOCK_FILE, ENV_FILE
 # (secrets; default ~/.config/freshies/env), QUEUE_LOCK, QUEUE_WAIT,
 # STATE_DIR (last run's failing venues; default ~/.local/state/freshies),
+# RUN_TIMEOUT (seconds before a hung scrape is stopped; default 900),
 # HEALTHCHECK_URL (optional healthchecks.io ping URL).
 set -uo pipefail
 
@@ -69,14 +70,27 @@ QUEUE_WAIT="${QUEUE_WAIT:-1500}"
 echo "$(now) $SITE_KEY: starting refresh into $WEB_ROOT"
 # -n: if this site's previous run is still going, skip this one rather than
 # pile up (exit 75). --no-sync: never change the environment from cron; run
-# `uv sync` after pulls.
+# `uv sync` after pulls. timeout: a hung scrape would hold the queue lock and
+# block every site (exit 124). A normal run takes a few minutes.
+started=$(mktemp)
+trap 'rm -f "$started"' EXIT
 flock -n -E 75 "$LOCK_FILE" \
     flock -w "$QUEUE_WAIT" -E 75 "$QUEUE_LOCK" \
+    timeout -k 30 "${RUN_TIMEOUT:-900}" \
     uv run --no-sync around-the-grounds \
         --site "$SITE_KEY" --output-dir "$WEB_ROOT"
 status=$?
+# uv itself exits 2 when it cannot start (no .venv, a broken pyproject.toml),
+# the same code as "some venues failed". Only a run that wrote data.json
+# published anything.
+published=""
+if { [ "$status" = 0 ] || [ "$status" = 2 ]; } \
+    && [ "$WEB_ROOT/data.json" -nt "$started" ]; then
+    published=yes
+fi
 # Exit codes: 0 clean, 2 some venues failed (site still published),
 # 1 nothing published (every venue failed or a write error; last copy kept),
+# 124 stopped by the timeout,
 # 75 skipped because this site's previous run was still going, or another
 # site's run did not finish in time.
 echo "$(now) $SITE_KEY: finished with exit code $status"
@@ -88,7 +102,7 @@ STATE_DIR="${STATE_DIR:-$HOME/.local/state/freshies}"
 state="$STATE_DIR/$SITE_KEY.failed"
 failing=""
 newly=""
-if [ "$status" = 0 ] || [ "$status" = 2 ]; then
+if [ -n "$published" ]; then
     if current=$(python3 -c '
 import json, sys
 data = json.load(open(sys.argv[1]))
@@ -116,12 +130,18 @@ fi
 # is not an outage, and a partial run (2) still published, so both ping as
 # success, except that a partial run with a venue that did not fail last time
 # pings as a failure: one "down" email naming it, then "up" on the next run
-# if nothing else broke. A run that published nothing (1) always alerts. The
+# if nothing else broke. A run that published nothing always alerts. The
 # ping body (shown in the check's event log) lists the failing venues.
 if [ -n "${HEALTHCHECK_URL:-}" ]; then
     case "$status" in
         75) ping_status=0 ;;
-        2) if [ -n "$newly" ]; then ping_status=fail; else ping_status=0; fi ;;
+        0 | 2)
+            if [ -z "$published" ] || [ -n "$newly" ]; then
+                ping_status=fail
+            else
+                ping_status=0
+            fi
+            ;;
         *) ping_status=$status ;;
     esac
     body="$SITE_KEY: exit code $status"

@@ -31,6 +31,12 @@ done
 shift
 exec "$@"
 """
+# Like timeout(1), which macOS lacks: skip the options and the duration.
+TIMEOUT_STUB = """#!/usr/bin/env bash
+while [[ "$1" == -* ]]; do shift 2; done
+shift
+exec "$@"
+"""
 UV_STUB = """#!/usr/bin/env bash
 echo "uv $*" >> "$CALLS"
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo "key $ANTHROPIC_API_KEY" >> "$CALLS"; fi
@@ -77,7 +83,13 @@ def _run(
 ) -> "subprocess.CompletedProcess[str]":
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    for name, body in (("flock", FLOCK_STUB), ("uv", UV_STUB), ("curl", CURL_STUB)):
+    stubs = {
+        "flock": FLOCK_STUB,
+        "timeout": TIMEOUT_STUB,
+        "uv": UV_STUB,
+        "curl": CURL_STUB,
+    }
+    for name, body in stubs.items():
         (bin_dir / name).write_text(body)
         (bin_dir / name).chmod(0o755)
     full_env = {
@@ -327,6 +339,21 @@ class TestHealthchecks:
         _hc_run(tmp_path, fake_repo, status, "Uber", "Outer")
 
         assert _pings(tmp_path)[-1][0] == f"{HC}/{ping}"
+
+    @pytest.mark.parametrize("status", [0, 2])
+    def test_a_run_that_wrote_nothing_is_a_failure(
+        self, tmp_path: Path, fake_repo: Path, status: int
+    ) -> None:
+        """uv exits 2 when it cannot start, the code for a partial scrape."""
+        _hc_run(tmp_path, fake_repo, 2, "Uber")
+        env = {
+            "HEALTHCHECK_URL": HC,
+            "WEB_ROOT": str(tmp_path / "www"),
+            "UV_EXIT": str(status),
+        }
+        _run(tmp_path, fake_repo, ["seattle-freshies"], env)
+
+        assert _pings(tmp_path)[-1][0] == f"{HC}/fail"
 
     def test_unpublished_runs_keep_the_last_state(
         self, tmp_path: Path, fake_repo: Path

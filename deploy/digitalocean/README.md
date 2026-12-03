@@ -134,6 +134,7 @@ After the site's next run, check `~freshies/logs/$SITE.log`:
 | 0 | Clean run, site published |
 | 2 | Some venues failed; site published, page names them |
 | 1 | Nothing published (every venue failed, or a write error); last copy kept |
+| 124 | Scrape hung and was stopped after `RUN_TIMEOUT` seconds (default 900); last copy kept |
 | 75 | Skipped: this site's previous run was still going, or another site's run did not finish in time |
 
 ### Secrets: the Anthropic API key
