@@ -22,16 +22,14 @@ import aiohttp
 
 from ...models import Event
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text
+from .listing_common import (
+    TapEntry,
+    build_listings,
+    clean_text,
+    fetch_listing_text,
+)
 
 MENU_URL = "https://backend.bevwerk.com/public/v1/menus/{taplist_id}"
-
-
-def _clean(value: Any) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = " ".join(value.split())
-    return text or None
 
 
 def _up_next_ids(taplist: Dict[str, Any]) -> Set[str]:
@@ -59,17 +57,18 @@ def _tap_entry(tap: Dict[str, Any], up_next: Set[str]) -> Optional[TapEntry]:
     if category.get("is_up_next") or inventory.get("menu_category_id") in up_next:
         return None
     product = inventory.get("product") or {}
-    name = _clean(product.get("display_name")) or _clean(product.get("title"))
+    name = clean_text(product.get("display_name")) or clean_text(product.get("title"))
     if not name:
         return None
     producer = product.get("producer") or {}
-    abv = _clean(product.get("abv"))
+    abv = clean_text(product.get("abv"))
     return TapEntry(
         name=name,
-        brewery=_clean(producer.get("display_name")) or _clean(producer.get("title")),
-        style=_clean(product.get("style")),
+        brewery=clean_text(producer.get("display_name"))
+        or clean_text(producer.get("title")),
+        style=clean_text(product.get("style")),
         abv=f"{abv}%" if abv and not abv.endswith("%") else abv,
-        description=_clean(product.get("description")),
+        description=clean_text(product.get("description")),
     )
 
 
@@ -83,7 +82,8 @@ def parse_bevwerk_menu(payload: Dict[str, Any]) -> List[TapEntry]:
     if not isinstance(taplist, dict):
         raise ValueError("Bevwerk response has no taplist_by_pk")
     up_next = _up_next_ids(taplist)
-    taps = sorted(taplist.get("taps") or [], key=lambda t: t.get("index") or 0)
+    taps = [tap for tap in taplist.get("taps") or [] if isinstance(tap, dict)]
+    taps.sort(key=lambda t: t.get("index") or 0)
     entries = (_tap_entry(tap, up_next) for tap in taps)
     return [entry for entry in entries if entry is not None]
 

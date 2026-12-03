@@ -25,9 +25,9 @@ item's name. Items marked out of stock are skipped. The ABV is the first
 percentage in the item's description, which is also offered to the matcher.
 
 Emoji at the ends of a name are not shown, but the matcher still sees them:
-TeKu Tavern marks its fresh hops 💚, pumpkin beers 🎃, and festbiers 🍺, so
-its config lists those as ``listing_include`` / ``pumpkin_include`` /
-``festbier_include``.
+TeKu Tavern marks its fresh hops 💚, pumpkin beers 🎃, festbiers 🍺, and
+winter beers ❄️, so its config lists those as ``listing_include`` /
+``pumpkin_include`` / ``festbier_include`` / ``winter_include``.
 
 The venue ``url`` is the venue's ordering page, for people; it is not fetched.
 """

@@ -34,7 +34,12 @@ import aiohttp
 
 from ...models import Event
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text
+from .listing_common import (
+    TapEntry,
+    build_listings,
+    clean_text,
+    fetch_listing_text,
+)
 
 API_URL = "https://airtable.com/v0.3/application/{app_id}/readForSharedPages"
 # The page-layout version the request says it understands; Airtable answers
@@ -61,16 +66,9 @@ def read_share_page(html: str) -> Dict[str, str]:
     return {"access_policy": access_policy, "page_id": page.group(1)}
 
 
-def _clean(value: Any) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = " ".join(value.split())
-    return text or None
-
-
 def _abv(value: Any) -> Optional[str]:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return _clean(value)
+        return clean_text(value)
     percent = value * 100 if value < 1 else value
     return f"{round(percent, 2):g}%"
 
@@ -103,15 +101,15 @@ def parse_shared_page(
         for row_id in query_slice.get("rowIds") or []:
             row = rows.get(row_id) or {}
             cells = row.get("cellValuesByColumnId") or {}
-            name = _clean(cells.get(schema.get("primaryColumnId")))
+            name = clean_text(cells.get(schema.get("primaryColumnId")))
             if not name:
                 continue
             entries.append(
                 TapEntry(
                     name=name,
-                    style=_clean(cell(row, "style")),
+                    style=clean_text(cell(row, "style")),
                     abv=_abv(cell(row, "abv")),
-                    description=_clean(cell(row, "description")),
+                    description=clean_text(cell(row, "description")),
                 )
             )
     return entries

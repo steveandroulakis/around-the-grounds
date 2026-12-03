@@ -22,7 +22,12 @@ import aiohttp
 
 from ...models import Event
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text
+from .listing_common import (
+    TapEntry,
+    build_listings,
+    clean_text,
+    fetch_listing_text,
+)
 
 GRAPHQL_URL = "https://api.pourwall.com/graphql"
 
@@ -42,13 +47,6 @@ query GetTapsByStatus($location: MongoID!, $statuses: [EnumTapStatus]) {
 STATUSES = ["ACTIVE", "ON_DECK"]
 
 
-def _clean(value: Any) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = " ".join(value.split())
-    return text or None
-
-
 def _abv(value: Any) -> Optional[str]:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
         return None
@@ -66,15 +64,15 @@ def _tap_entry(tap: Dict[str, Any]) -> Optional[TapEntry]:
     if tap.get("status") != "ACTIVE":
         return None
     beverage = tap.get("beverage") or {}
-    name = _clean(beverage.get("name"))
+    name = clean_text(beverage.get("name"))
     if not name:
         return None
     return TapEntry(
         name=name,
-        brewery=_clean((beverage.get("source") or {}).get("name")),
-        style=_clean(beverage.get("style")),
+        brewery=clean_text((beverage.get("source") or {}).get("name")),
+        style=clean_text(beverage.get("style")),
         abv=_abv(beverage.get("abv")),
-        description=_clean(beverage.get("description")),
+        description=clean_text(beverage.get("description")),
     )
 
 

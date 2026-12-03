@@ -22,15 +22,21 @@ from ..base import EmptyTapListError
 
 DEFAULT_TIMEZONE = "America/Los_Angeles"
 
-# "6.5% ABV" first (so "5.4% ABV 35 IBU" is not read as 35), then
-# "ABV: 6.80%" / "ABV | 6 | %", then a bare "5.9%".
+# One ABV number: "6.5", "7,9" (decimal comma), "11+".
+_NUM = r"(?<![\d.,])(\d{1,2}(?:[.,]\d+)?)\+?"
+# Numbers marked both "%" and "ABV" come first, so that a neighbouring IBU
+# ("IBU 35 ABV 6.5%", "5.4% ABV 35 IBU") is not read as the ABV.
 _ABV_PATTERNS = [
-    re.compile(r"(\d+(?:\.\d+)?)\s*%\s*ABV", re.I),
-    # "4.8 abv  20 ibu": the number before ABV, not the IBU after it
-    re.compile(r"(\d+(?:\.\d+)?)\s*ABV\b", re.I),
-    re.compile(r"ABV[:\s|]*(\d+(?:\.\d+)?)\s*%?", re.I),
-    re.compile(r"(\d+(?:\.\d+)?)\s*%"),
+    re.compile(rf"{_NUM}\s*%\s*ABV", re.I),  # "6.5% ABV"
+    re.compile(rf"ABV[:\s|]*{_NUM}[\s|]*%", re.I),  # "ABV: 6.80%", "ABV | 6 | %"
+    re.compile(rf"{_NUM}\s*ABV\b", re.I),  # "4.8 abv  20 ibu"
+    # "ABV 7.2 IBU 51"; not "xx% ABV 20 IBU", where 20 is the IBU
+    re.compile(rf"(?<!%)(?<!%\s)ABV[:\s|]*{_NUM}", re.I),
+    re.compile(rf"{_NUM}\s*%"),
 ]
+# Nothing on a beer list is stronger; a larger number is something else
+# ("50% wheat").
+_MAX_ABV = 25.0
 
 # "MARZEN - 5.8%", "Hazy IPA, 6.5% ABV": an ABV at the end of a style.
 _TRAILING_ABV = re.compile(r"\s*[-–—,|/·]?\s*(\d+(?:\.\d+)?)\s*%(?:\s*ABV)?\s*$", re.I)
@@ -64,10 +70,18 @@ def normalize_abv(text: Optional[str]) -> Optional[str]:
     if not text:
         return None
     for pattern in _ABV_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            return f"{float(match.group(1)):g}%"
+        for match in pattern.finditer(text):
+            value = float(match.group(1).replace(",", "."))
+            if value <= _MAX_ABV:
+                return f"{value:g}%"
     return None
+
+
+def clean_text(value: Any) -> Optional[str]:
+    """*value* with whitespace collapsed; None for anything but non-empty text."""
+    if not isinstance(value, str):
+        return None
+    return " ".join(value.split()) or None
 
 
 def strip_symbols(text: str) -> str:

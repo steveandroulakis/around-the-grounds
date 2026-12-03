@@ -197,6 +197,36 @@ class TestUntappdEmbedDecoding:
         script = 'x.innerHTML = "<span>\\$4.50 it\\\'s</span>\\n";'
         assert decode_embed_html(script) == "<span>$4.50 it's</span>\n"
 
+    def test_decodes_escaped_backtick(self) -> None:
+        assert decode_embed_html('x.innerHTML = "Rock \\`n Roll";') == "Rock `n Roll"
+
+    @pytest.mark.parametrize(
+        "heading,poured",
+        [
+            ("TO-GO", False),
+            ("Beer Bottles & Cans", False),
+            ("Coming Soon", False),
+            ("On Deck", False),
+            ("Beers On Tap", True),
+            ("Draft & To-Go", True),
+        ],
+    )
+    @pytest.mark.parametrize("level", ["tab", "section"])
+    def test_only_beers_being_poured_are_read(
+        self, level: str, heading: str, poured: bool
+    ) -> None:
+        tab, section = (heading, "IPA") if level == "tab" else ("Menu", heading)
+        html = (
+            f'<div class="tab-content"><h2 class="menu-title">{tab}</h2>'
+            f'<div class="section-heading"><h3 class="section-name">{section}</h3>'
+            "</div>"
+            '<div class="menu-item"><h4 class="item-name"><a>Jubelale</a></h4></div>'
+            "</div>"
+        )
+        assert [e.name for e in parse_embed_menu(html)] == (
+            ["Jubelale"] if poured else []
+        )
+
     def test_script_without_menu_raises(self) -> None:
         with pytest.raises(ValueError, match="no menu HTML"):
             decode_embed_html("function EmbedMenu() {}")
@@ -207,7 +237,7 @@ class TestUntappdEmbedMenu:
         html = decode_embed_html(_embed_script(fixtures_dir, "beer_junction"))
         entries = parse_embed_menu(html)
 
-        assert len(entries) == 50
+        assert len(entries) == 45  # without the "Kegs To Go" tab
         aqua = next(e for e in entries if e.name == "Aqua Seafoam Shame")
         assert aqua.description  # kept for fresh-hop matching
         assert replace(aqua, description=None) == TapEntry(

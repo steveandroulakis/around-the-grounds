@@ -151,6 +151,21 @@ def test_section_heading_under_abv_line_is_not_a_style() -> None:
     assert [(e.category, e.title) for e in events] == [("fresh-hop", "FH Dolcita")]
 
 
+@pytest.mark.parametrize(
+    "note", ["Closed Christmas Day", "Open New Year's Eve 11am-8pm", "Holiday hours"]
+)
+def test_holiday_notice_is_not_a_beer(note: str) -> None:
+    page = {
+        "c": [
+            _box("FH Dolcita", 806, 44, 90, 20.0),
+            _box("5.4% ABV | 25 IBU", 965, 43, 119, 13.3335),
+            _box(note, 1400, 43, 200, 14.0),
+        ]
+    }
+    events = build_listings(VENUE, parse_design(page), "canva", LOGGER)
+    assert [e.title for e in events] == ["FH Dolcita"]
+
+
 def test_blocked_page_raises() -> None:
     with pytest.raises(ValueError, match="no design data"):
         decode_design("<html><title>Unsupported client – Canva</title></html>")

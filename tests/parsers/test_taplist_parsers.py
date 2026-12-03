@@ -119,6 +119,13 @@ def test_source_types_are_registered(source_type: str, parser: type) -> None:
         ("4.8 abv  20 ibu", "4.8%"),  # Atomic Ale: no percent sign
         ("Helles Lager | 5.6 ABV | IBUs 19", "5.6%"),  # Benedictine
         ("5.9%", "5.9%"),
+        ("11+% ABV 40IBU", "11%"),  # Bent Shovel
+        ("Paulaner Salvator 7,9% ABV", "7.9%"),  # Die Bierstube: decimal comma
+        ("IBU 35 ABV 6.5%", "6.5%"),
+        ("ABV 7.2 IBU 51", "7.2%"),  # Stickmen
+        ("50% wheat & 50% pilsner malt", None),
+        ("xx% ABV | 20 IBU", None),
+        ("0.0% ABV", "0%"),
         ("IBU: 40", None),
         (None, None),
     ],
@@ -828,7 +835,7 @@ class TestBevwerk:
                 },
             }
         }
-        payload = {"taplist_by_pk": {"taps": [tap]}}
+        payload = {"taplist_by_pk": {"taps": [None, tap]}}  # a null row is skipped
         assert parse_bevwerk_menu(payload) == [
             TapEntry("Short", "Brewery Co.", "IPA", "6.5%")
         ]

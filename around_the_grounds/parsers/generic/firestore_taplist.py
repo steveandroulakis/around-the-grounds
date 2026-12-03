@@ -25,7 +25,12 @@ import aiohttp
 
 from ...models import Event
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text
+from .listing_common import (
+    TapEntry,
+    build_listings,
+    clean_text,
+    fetch_listing_text,
+)
 
 API_URL = (
     "https://firestore.googleapis.com/v1/projects/{project}"
@@ -63,13 +68,6 @@ def _value(fields: Dict[str, Any], name: str) -> Any:
     return None
 
 
-def _clean(value: Any) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = " ".join(value.split())
-    return text or None
-
-
 def _abv(value: Any) -> Optional[str]:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -98,7 +96,7 @@ def parse_firestore_taplist(rows: List[Any], names: Dict[str, str]) -> List[TapE
         fields = document.get("fields") if isinstance(document, dict) else None
         if not isinstance(fields, dict):
             continue
-        name = _clean(_value(fields, names["name"]))
+        name = clean_text(_value(fields, names["name"]))
         if not name or _value(fields, names["archived"]) is True:
             continue
         tap = _value(fields, names["tap"])
@@ -106,11 +104,13 @@ def parse_firestore_taplist(rows: List[Any], names: Dict[str, str]) -> List[TapE
             continue
         if _value(fields, names["sold_out"]) is not None:
             continue
-        texts = [_clean(_value(fields, names[key])) for key in ("description", "notes")]
+        texts = [
+            clean_text(_value(fields, names[key])) for key in ("description", "notes")
+        ]
         entry = TapEntry(
             name=name,
-            brewery=_clean(_value(fields, names["brewery"])),
-            style=_clean(_value(fields, names["style"])),
+            brewery=clean_text(_value(fields, names["brewery"])),
+            style=clean_text(_value(fields, names["style"])),
             abv=_abv(_value(fields, names["abv"])),
             description=" ".join(t for t in texts if t) or None,
         )

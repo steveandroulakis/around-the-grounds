@@ -34,8 +34,15 @@ from typing import Any, Dict, List, Optional, Tuple
 import aiohttp
 
 from ...models import Event
+from ...utils.listing_matcher import CATEGORIES, ListingMatcher
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text, normalize_abv
+from .listing_common import (
+    EmptyTapListError,
+    TapEntry,
+    build_listings,
+    fetch_listing_text,
+    normalize_abv,
+)
 
 BROWSER_HEADERS = {
     "User-Agent": (
@@ -98,6 +105,12 @@ _SECTION_LABEL = re.compile(
     r"^(?:fresh[- ]?hops?|seasonals?|winter|festbiers?)(?:\s+(?:beers?|seasonals?))?$",
     re.I,
 )
+
+
+# A note outside any card counts only when it names a seasonal style outright
+# (the narrow patterns used for descriptions), so "Closed Christmas Day" is not
+# listed as a beer.
+_NOTE_MATCHERS = [ListingMatcher(category=c) for c in CATEGORIES]
 
 
 @dataclass
@@ -263,11 +276,13 @@ def parse_design(page: Dict[str, Any]) -> List[TapEntry]:
                     description=description or None,
                 )
             )
-        # Notes between cards; build_listings keeps them only if they match.
+        # Notes between cards.
         entries.extend(
             TapEntry(name=b.text)
             for b in boxes
-            if id(b) not in claimed and not _SECTION_LABEL.match(b.text)
+            if id(b) not in claimed
+            and not _SECTION_LABEL.match(b.text)
+            and any(m.matches_description(b.text) for m in _NOTE_MATCHERS)
         )
     return entries
 
@@ -281,5 +296,5 @@ class CanvaParser(BaseParser):
         html = await fetch_listing_text(session, url, headers=BROWSER_HEADERS)
         entries = parse_design(decode_design(html))
         if not any(e.abv for e in entries):
-            self.logger.warning(f"{self.venue.name}: no beers found in the design")
+            raise EmptyTapListError(f"{self.venue.name}: no beers found in the design")
         return build_listings(self.venue, entries, "canva", self.logger)

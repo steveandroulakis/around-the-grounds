@@ -24,16 +24,14 @@ from bs4 import BeautifulSoup, Tag
 
 from ...models import Event
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text
+from .listing_common import (
+    TapEntry,
+    build_listings,
+    clean_text,
+    fetch_listing_text,
+)
 
 BOARD_URL = "https://business.untappd.com/app/boards/{board_id}/page/1"
-
-
-def _clean(value: Any) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = " ".join(value.split())
-    return text or None
 
 
 def _abv(value: Any) -> Optional[str]:
@@ -47,15 +45,15 @@ def _abv(value: Any) -> Optional[str]:
 def _item_entry(item: Dict[str, Any]) -> Optional[TapEntry]:
     if item.get("hidden"):
         return None
-    name = _clean(item.get("name"))
+    name = clean_text(item.get("name"))
     if not name:
         return None
     return TapEntry(
         name=name,
-        brewery=_clean(item.get("brewery")),
-        style=_clean(item.get("style")),
+        brewery=clean_text(item.get("brewery")),
+        style=clean_text(item.get("style")),
         abv=_abv(item.get("abv")),
-        description=_clean(item.get("description")),
+        description=clean_text(item.get("description")),
     )
 
 

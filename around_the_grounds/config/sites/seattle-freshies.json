@@ -1021,7 +1021,7 @@
       "url": "https://www.tekutavern.beer/on-tap",
       "source_type": "square-online",
       "parser_config": {
-        "note": "The 'Draft Menu' page of their Square site shows this category; the rest of the catalog is bottles and cans. Lines are numbered by tap ('29. Bizarre Fresh Hop Skitch💚'), brewery first. They mark fresh hops 💚, pumpkin beers 🎃, and festbiers 🍺, often with no other hint in the name ('14. Cloudburst Wet Side Story💚').",
+        "note": "The 'Draft Menu' page of their Square site shows this category; the rest of the catalog is bottles and cans. Lines are numbered by tap ('29. Bizarre Fresh Hop Skitch💚'), brewery first. They mark fresh hops 💚, pumpkin beers 🎃, festbiers 🍺, and winter beers ❄️, often with no other hint in the name ('14. Cloudburst Wet Side Story💚').",
         "user_id": "143562000",
         "site_id": "379758783558537520",
         "category_id": "XH4X737EVUPAXRCDHTZTKEZJ",
@@ -1029,6 +1029,7 @@
         "listing_include": ["💚"],
         "pumpkin_include": ["🎃"],
         "festbier_include": ["🍺"],
+        "winter_include": ["❄"],
         "venue_type": "taproom"
       }
     },

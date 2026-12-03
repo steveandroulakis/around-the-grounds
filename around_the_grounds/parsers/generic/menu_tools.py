@@ -19,16 +19,14 @@ import aiohttp
 
 from ...models import Event
 from ..base import BaseParser
-from .listing_common import TapEntry, build_listings, fetch_listing_text
+from .listing_common import (
+    TapEntry,
+    build_listings,
+    clean_text,
+    fetch_listing_text,
+)
 
 API_URL = "https://app.menu.tools/api/display/{display_path}"
-
-
-def _clean(value: Any) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = " ".join(value.split())
-    return text or None
 
 
 def _abv(value: Any) -> Optional[str]:
@@ -41,16 +39,18 @@ def parse_menu_tools(payload: Dict[str, Any]) -> List[TapEntry]:
     entries = []
     for section in payload.get("sections") or []:
         for item in section.get("items") or []:
-            name = _clean(item.get("name"))
+            if not isinstance(item, dict):
+                continue
+            name = clean_text(item.get("name"))
             if not name or item.get("available") is False:
                 continue
             entries.append(
                 TapEntry(
                     name=name,
-                    brewery=_clean(item.get("manufacturer")),
-                    style=_clean(item.get("style")),
+                    brewery=clean_text(item.get("manufacturer")),
+                    style=clean_text(item.get("style")),
                     abv=_abv(item.get("abv")),
-                    description=_clean(item.get("description")),
+                    description=clean_text(item.get("description")),
                 )
             )
     return entries

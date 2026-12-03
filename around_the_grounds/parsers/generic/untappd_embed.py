@@ -21,12 +21,13 @@ Config (``source_type: "untappd-embed"``)::
     "parser_config": {"location_id": 3026, "theme_id": 8580}
 
 An embed can hold several menus as tabs (Postdoc's REDMOND and KENMORE);
-``"menu_name"`` reads only the tab with that title.
+``"menu_name"`` reads only the tab with that title. Tabs and sections that
+are not being poured ("TO-GO", "Bottles & Cans", "Coming Soon") are skipped.
 """
 
 import json
 import re
-from typing import Any, List, Optional
+from typing import Any, Iterator, List, Optional
 
 import aiohttp
 from bs4 import BeautifulSoup, Tag
@@ -39,14 +40,23 @@ EMBED_URL = "https://business.untappd.com/locations/{location_id}/themes/{theme_
 
 _INNER_HTML = re.compile(r'innerHTML\s*=\s*"((?:[^"\\]|\\.)*)"', re.S)
 
+# Headings of tabs and sections that are not on tap now, unless the heading
+# also says it is ("Draft & To-Go").
+_OFF_TAP = re.compile(
+    r"\b(?:on[\s-]*deck|coming[\s-]*soon|to[\s-]*go|take[\s-]*home|bottles?|cans?"
+    r"|canned|cooler)\b",
+    re.I,
+)
+_ON_TAP = re.compile(r"\b(?:draft|draught|taps?)\b", re.I)
+
 
 def decode_embed_html(script: str) -> str:
     """Extract the menu HTML from the embed script's string literal."""
     match = _INNER_HTML.search(script)
     if not match:
         raise ValueError("Untappd embed script has no menu HTML")
-    # JavaScript allows escapes JSON does not (\$ and \'); the rest is JSON.
-    literal = re.sub(r"\\([$'])", r"\1", match.group(1))
+    # JavaScript allows escapes JSON does not (\$, \' and \`); the rest is JSON.
+    literal = re.sub(r"\\([$'`])", r"\1", match.group(1))
     try:
         html: str = json.loads(f'"{literal}"', strict=False)
     except json.JSONDecodeError as e:
@@ -98,6 +108,25 @@ def _description(item: Tag) -> Optional[str]:
     return text or None
 
 
+def _is_off_tap(heading: Optional[str]) -> bool:
+    return bool(heading and _OFF_TAP.search(heading) and not _ON_TAP.search(heading))
+
+
+def _poured_items(scope: Any) -> Iterator[Tag]:
+    """The menu items in *scope* that are not under an off-tap heading."""
+    tab_off = section_off = False
+    for node in scope.select(".tab-content, .section-heading, .menu-item"):
+        classes = node.get("class") or []
+        if "tab-content" in classes:
+            tab_off = _is_off_tap(_text(node, ".menu-title, .menu-info .h2"))
+            section_off = False
+        elif "section-heading" in classes:
+            # The name only: a section's description mentions cans freely.
+            section_off = _is_off_tap(_text(node, ".section-name, .h3"))
+        elif not (tab_off or section_off):
+            yield node
+
+
 def parse_embed_menu(html: str, menu_name: Optional[str] = None) -> List[TapEntry]:
     """Entries from the embed's menu HTML; with *menu_name*, only from the
     tab of that name (one embed can carry several taprooms' menus)."""
@@ -114,7 +143,7 @@ def parse_embed_menu(html: str, menu_name: Optional[str] = None) -> List[TapEntr
             raise ValueError(f"Untappd embed has no menu named {menu_name!r}")
         scope = tabs[0]
     entries = []
-    for item in scope.select(".menu-item"):
+    for item in _poured_items(scope):
         name = _name(item)
         if not name:
             continue
