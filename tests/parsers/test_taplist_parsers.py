@@ -1,7 +1,8 @@
 """Tests for the selector-driven (html-taplist, craftpeak-wot, digitalpour),
 line-driven (text-taplist) and Bevwerk API (bevwerk) tap-list parsers.
 Fixtures are live pages saved on 2026-09-29, stripped of scripts, styles and
-most attributes; the Bevwerk response is trimmed to the fields read."""
+most attributes; the Bevwerk response (saved 2026-12-02) is trimmed to the
+fields read."""
 
 import json
 import logging
@@ -15,7 +16,7 @@ from aioresponses import aioresponses
 from around_the_grounds.config.loader import load_site_config
 from around_the_grounds.models import Venue
 from around_the_grounds.parsers.generic.bevwerk import (
-    GRAPHQL_URL,
+    MENU_URL,
     BevwerkParser,
     parse_bevwerk_menu,
 )
@@ -782,29 +783,40 @@ class TestBevwerk:
     def test_parses_menu(self, payload: Dict[str, Any]) -> None:
         entries = parse_bevwerk_menu(payload)
         assert len(entries) == 21
-        assert entries[0] == TapEntry("Czech Plz Czech Pilsner", "Odd Otter", abv="5%")
+        first = entries[0]
+        assert (first.name, first.brewery, first.style, first.abv) == (
+            "Helles Lager",
+            "Gold Dot",
+            None,
+            "4.9%",
+        )
         assert [e.name for e in fresh(entries)] == [
-            "Fresh Hop Festbier Lager",
-            "One Thousand Deaths Centennial Wet Hop IPA",
-            "Fresh Digs Fresh Hop West Coast IPA",
-            "Bug Fresh Hop Hazy IPA",
-            "Aqua Seafoam Shame Wet Hop IPA",
-            "Ryezomes Fresh Hop Black IPA",
+            "¡Bien Jugosa! Fresh Hop Juicy Pale Ale",
+            "Citra Shred Fresh Hop West Coast IPA",
+            "Slasher Fresh Hop Cascadian Dark Ale",
+            "Pineapple Hopside Down Fresh Hop Jun Kombucha",
         ]
 
-    def test_only_taps_pouring_now(self, payload: Dict[str, Any]) -> None:
-        taps = payload["data"]["menu_data"][0]["data"]["taplist_by_pk"]["taps"]
-        taps[0]["on_tap_item"]["status"] = "ON_DECK"
+    def test_skips_up_next_and_empty_taps(self, payload: Dict[str, Any]) -> None:
+        taplist = payload["taplist_by_pk"]
+        [up_next] = [
+            c
+            for c in taplist["location"]["location_company"]["company_menu_categories"]
+            if c["is_up_next"]
+        ]
+        taps = taplist["taps"]
+        # Up next by the company's category list, or by the tap's own flag.
+        taps[0]["on_tap_item"]["inventory_type"]["menu_category_id"] = up_next["id"]
         taps[1]["on_tap_item"]["inventory_type"]["menu_category"]["is_up_next"] = True
         taps[2]["on_tap_item"] = None  # empty tap
+        taps[3]["on_tap_item"]["status"] = "ON_DECK"  # the old API's status
         names = [e.name for e in parse_bevwerk_menu(payload)]
-        assert len(names) == 18
-        assert "Czech Plz Czech Pilsner" not in names
+        assert len(names) == 17
+        assert "Helles Lager" not in names
 
     def test_display_name_and_abv_formats(self) -> None:
         tap = {
             "on_tap_item": {
-                "status": "ON_TAP",
                 "inventory_type": {
                     "product": {
                         "title": "Long Title",
@@ -816,9 +828,7 @@ class TestBevwerk:
                 },
             }
         }
-        payload = {
-            "data": {"menu_data": [{"data": {"taplist_by_pk": {"taps": [tap]}}}]}
-        }
+        payload = {"taplist_by_pk": {"taps": [tap]}}
         assert parse_bevwerk_menu(payload) == [
             TapEntry("Short", "Brewery Co.", "IPA", "6.5%")
         ]
@@ -826,40 +836,53 @@ class TestBevwerk:
     @pytest.mark.parametrize(
         "payload,message",
         [
-            ({"errors": [{"message": "bad uuid"}]}, "API error"),
-            ({"data": {}}, "no menu_data"),
-            ({"data": {"menu_data": []}}, "no menu for this taplist_id"),
+            ({"error": "menu_not_published"}, "API error"),
+            ({}, "no taplist_by_pk"),
+            ([], "not an object"),
         ],
     )
-    def test_bad_responses(self, payload: Dict[str, Any], message: str) -> None:
+    def test_bad_responses(self, payload: Any, message: str) -> None:
         with pytest.raises(ValueError, match=message):
             parse_bevwerk_menu(payload)
 
     @pytest.mark.asyncio
-    async def test_posts_the_taplist_query(
+    async def test_fetches_the_public_menu(
         self, venue: Venue, payload: Dict[str, Any]
     ) -> None:
+        url = MENU_URL.format(taplist_id=venue.parser_config["taplist_id"])
         with aioresponses() as m:
-            m.post(GRAPHQL_URL, status=200, payload=payload)
+            m.get(url, status=200, payload=payload)
             async with aiohttp.ClientSession() as session:
                 events = await BevwerkParser(venue).parse(session)
-            ((_, _), [call]) = next(iter(m.requests.items()))
-            body = call.kwargs["json"]
 
-        assert body["variables"] == {"taplist_id": venue.parser_config["taplist_id"]}
-        assert "menu_data" in body["query"]
         assert all(e.kind == "listing" for e in events)
-        assert len([e for e in events if e.category == "fresh-hop"]) == 6
-        assert [e.title for e in events if e.category == "festbier"] == [
-            "Fresh Hop Festbier Lager",
-            "Excessive Celebrations Festbier Lager",
-            "Munsterfest Oktoberfest Märzen Lager",
+        assert [(e.category, e.title) for e in events] == [
+            # Its description: "this fresh hop version of our Belgian table beer"
+            ("fresh-hop", "Zip Zinger Extra Fresh Hoppy Table Beer"),
+            ("winter", "Cult Of Wenceslas Holiday Pilsner"),
+            ("fresh-hop", "¡Bien Jugosa! Fresh Hop Juicy Pale Ale"),
+            ("fresh-hop", "Citra Shred Fresh Hop West Coast IPA"),
+            ("winter", "Happy Happy Joy Joy Festive IPA"),
+            ("fresh-hop", "Slasher Fresh Hop Cascadian Dark Ale"),
+            ("winter", "Anniversary Ale: Year 6 Barrel Aged Barleywine '26"),
+            # A fresh hop kombucha, kept (Hal, 2026-12-02).
+            ("fresh-hop", "Pineapple Hopside Down Fresh Hop Jun Kombucha"),
         ]
 
     @pytest.mark.asyncio
-    async def test_invalid_json(self, venue: Venue) -> None:
+    async def test_unpublished_menu(self, venue: Venue) -> None:
+        url = MENU_URL.format(taplist_id=venue.parser_config["taplist_id"])
         with aioresponses() as m:
-            m.post(GRAPHQL_URL, status=200, body="<html>oops</html>")
+            m.get(url, status=404, payload={"error": "menu_not_published"})
+            async with aiohttp.ClientSession() as session:
+                with pytest.raises(ValueError, match="404"):
+                    await BevwerkParser(venue).parse(session)
+
+    @pytest.mark.asyncio
+    async def test_invalid_json(self, venue: Venue) -> None:
+        url = MENU_URL.format(taplist_id=venue.parser_config["taplist_id"])
+        with aioresponses() as m:
+            m.get(url, status=200, body="<html>oops</html>")
             async with aiohttp.ClientSession() as session:
                 with pytest.raises(ValueError, match="invalid JSON"):
                     await BevwerkParser(venue).parse(session)

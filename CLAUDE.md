@@ -211,7 +211,7 @@ around_the_grounds/
 │   │   ├── untappd_venue.py       # UntappdVenueParser (untappd.com venue-page menus)
 │   │   ├── sheet_taplist.py       # SheetTaplistParser (public Google Sheet tab as CSV)
 │   │   ├── html_taplist.py        # HtmlTaplistParser + CraftpeakWot / DigitalPour / TapHunter presets
-│   │   ├── bevwerk.py             # BevwerkParser (Bevwerk website-menu GraphQL API)
+│   │   ├── bevwerk.py             # BevwerkParser (Bevwerk public website-menu API)
 │   │   ├── canva.py               # CanvaParser (Canva design draft lists; browser User-Agent)
 │   │   ├── text_taplist.py        # TextTaplistParser (one beer per line, regex-picked)
 │   │   ├── pdf_taplist.py         # PdfTaplistParser (PDF menu text, found via a page link)

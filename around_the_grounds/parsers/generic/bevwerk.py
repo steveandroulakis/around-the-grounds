@@ -2,10 +2,12 @@
 
 Bevwerk-hosted sites (Watershed Pub) place a ``<bw-website-menu-root
 taplist-id="…">`` element on the page; its script fetches the menu from
-Bevwerk's public GraphQL endpoint with just that id. This parser makes the
-same query and reads the taps that are pouring now (status ``ON_TAP``,
-skipping any "up next" category). The venue ``url`` is the bar's own menu
-page, for people; it is not fetched.
+Bevwerk's public REST endpoint (``backend.bevwerk.com/public/v1/menus/<id>``)
+with just that id. This parser makes the same request and reads the taps,
+skipping any "up next" category. (Until late 2026 the menu came from a
+GraphQL endpoint at hasura.bevwerk.com, which no longer resolves; its items
+carried a status, and one other than ``ON_TAP`` is still skipped.) The venue
+``url`` is the bar's own menu page, for people; it is not fetched.
 
 Config (``source_type: "bevwerk"``)::
 
@@ -13,7 +15,8 @@ Config (``source_type: "bevwerk"``)::
 """
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
+from urllib.parse import quote
 
 import aiohttp
 
@@ -21,15 +24,7 @@ from ...models import Event
 from ..base import BaseParser
 from .listing_common import TapEntry, build_listings, fetch_listing_text
 
-GRAPHQL_URL = "https://hasura.bevwerk.com/v1/graphql"
-
-MENU_QUERY = """
-query menu_data_first_paint($taplist_id: uuid!) {
-  menu_data(where: {taplist_id: {_eq: $taplist_id}}) {
-    data
-  }
-}
-"""
+MENU_URL = "https://backend.bevwerk.com/public/v1/menus/{taplist_id}"
 
 
 def _clean(value: Any) -> Optional[str]:
@@ -39,12 +34,29 @@ def _clean(value: Any) -> Optional[str]:
     return text or None
 
 
-def _tap_entry(tap: Dict[str, Any]) -> Optional[TapEntry]:
+def _up_next_ids(taplist: Dict[str, Any]) -> Set[str]:
+    """Ids of the company's "up next" menu categories.
+
+    The taps' own ``menu_category`` no longer says whether it is up next;
+    the company's category list does.
+    """
+    company = (taplist.get("location") or {}).get("location_company") or {}
+    return {
+        category["id"]
+        for category in company.get("company_menu_categories") or []
+        if isinstance(category, dict)
+        and category.get("is_up_next")
+        and category.get("id")
+    }
+
+
+def _tap_entry(tap: Dict[str, Any], up_next: Set[str]) -> Optional[TapEntry]:
     item = tap.get("on_tap_item") or {}
-    if item.get("status") != "ON_TAP":
+    if item.get("status") not in (None, "ON_TAP"):
         return None
     inventory = item.get("inventory_type") or {}
-    if (inventory.get("menu_category") or {}).get("is_up_next"):
+    category = inventory.get("menu_category") or {}
+    if category.get("is_up_next") or inventory.get("menu_category_id") in up_next:
         return None
     product = inventory.get("product") or {}
     name = _clean(product.get("display_name")) or _clean(product.get("title"))
@@ -62,18 +74,18 @@ def _tap_entry(tap: Dict[str, Any]) -> Optional[TapEntry]:
 
 
 def parse_bevwerk_menu(payload: Dict[str, Any]) -> List[TapEntry]:
-    """TapEntries for the taps on tap now in a ``menu_data`` response."""
-    if payload.get("errors"):
-        raise ValueError(f"Bevwerk API error: {payload['errors']}")
-    try:
-        rows = payload["data"]["menu_data"]
-    except (KeyError, TypeError) as e:
-        raise ValueError("Bevwerk response has no menu_data") from e
-    if not rows:
-        raise ValueError("Bevwerk has no menu for this taplist_id")
-    taplist = (rows[0].get("data") or {}).get("taplist_by_pk") or {}
+    """TapEntries for the taps in a public menu response."""
+    if not isinstance(payload, dict):
+        raise ValueError("Bevwerk response is not an object")
+    if payload.get("error"):
+        raise ValueError(f"Bevwerk API error: {payload['error']}")
+    taplist = payload.get("taplist_by_pk")
+    if not isinstance(taplist, dict):
+        raise ValueError("Bevwerk response has no taplist_by_pk")
+    up_next = _up_next_ids(taplist)
     taps = sorted(taplist.get("taps") or [], key=lambda t: t.get("index") or 0)
-    return [entry for entry in map(_tap_entry, taps) if entry is not None]
+    entries = (_tap_entry(tap, up_next) for tap in taps)
+    return [entry for entry in entries if entry is not None]
 
 
 class BevwerkParser(BaseParser):
@@ -84,9 +96,7 @@ class BevwerkParser(BaseParser):
         if not taplist_id:
             raise ValueError(f"{self.venue.key}: bevwerk needs taplist_id")
         body = await fetch_listing_text(
-            session,
-            GRAPHQL_URL,
-            json_body={"query": MENU_QUERY, "variables": {"taplist_id": taplist_id}},
+            session, MENU_URL.format(taplist_id=quote(str(taplist_id), safe=""))
         )
         try:
             payload = json.loads(body)
