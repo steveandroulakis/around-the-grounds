@@ -73,8 +73,9 @@ uv run around-the-grounds --deploy --git-repo https://github.com/username/custom
 
 **Configuration Precedence**:
 1. CLI argument (`--git-repo`)
-2. Environment variable (`GIT_REPOSITORY_URL`)
-3. Site config `target_repo` field
+2. Site config `target_repo` field
+
+A site with neither is not deployed: `--site <key> --deploy` exits 1, and `--site all --deploy` leaves the site out.
 
 #### 5. Deployment Workflow
 

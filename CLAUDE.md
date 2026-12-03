@@ -364,7 +364,7 @@ tests/                             # Comprehensive test suite (1533 tests)
 | `""` (default, omitted) | **Root mode** | `git init` fresh → copy template to repo root → `git add .` → **force-push** `HEAD:main` | Target repo is dedicated to this site and served from root by GitHub Pages. Used by `park-slope-music`, `childrens-events`. Rewrites history on every deploy. |
 | `"public"` (or any non-empty string) | **Subdir mode** | `git clone` target → copy template into `repo/<subdir>/` → `git add <subdir>/` → no-op short-circuit → normal `push` `HEAD:main` | Target repo has files at root that must be preserved (e.g. a Vercel project whose build output is scoped to `public/`). Used by `ballard-food-trucks`. Preserves history. |
 
-**No `target_repo` → preview-only:** `deploy_to_web` skips a site without `target_repo` (unless `--git-repo` is passed) rather than falling back to `GIT_REPOSITORY_URL` / `DEFAULT_GIT_REPOSITORY` (Steve's Ballard repo), since a root-mode deploy would force-push over it.
+**No `target_repo` → not deployable:** `deploy_to_web` refuses a site without `target_repo` (unless `--git-repo` is passed), and `--site all --deploy` leaves it out before scraping, rather than falling back to `GIT_REPOSITORY_URL` / `DEFAULT_GIT_REPOSITORY` (Steve's Ballard repo), since a root-mode deploy would force-push over it.
 
 **Ballard-specific:** `config/sites/ballard-food-trucks.json` has `deploy_subdir: "public"` and `target_repo: "https://github.com/steveandroulakis/ballard-food-trucks.git"`. A Vercel project watches that repo's `public/` folder and redeploys on every push. The merge must preserve this behavior — changing `deploy_subdir` to `""` would destroy the target repo's structure on first deploy.
 

@@ -493,7 +493,12 @@ class TestExitCodes:
     @staticmethod
     def _site(key: str) -> SiteConfig:
         return SiteConfig(
-            key=key, name=key, template="music", timezone="America/New_York", venues=[]
+            key=key,
+            name=key,
+            template="music",
+            timezone="America/New_York",
+            venues=[],
+            target_repo=f"https://github.com/x/{key}.git",
         )
 
     @staticmethod
@@ -554,6 +559,27 @@ class TestExitCodes:
         # The failed site has nothing to publish; the healthy one still deploys.
         assert self.deploy_calls == 1
 
+    def test_all_sites_deploy_leaves_out_sites_with_no_target(
+        self, capsys: Any
+    ) -> None:
+        """Their venue failures must not change the exit code of the others."""
+        deployable = self._site("deployable")
+        elsewhere = self._site("published-elsewhere")
+        elsewhere.target_repo = ""
+        scrape = AsyncMock(return_value=(self._events(), []))
+        with patch(
+            "around_the_grounds.main.load_all_sites",
+            return_value=[deployable, elsewhere],
+        ), patch("around_the_grounds.main.scrape_site", scrape), patch(
+            "around_the_grounds.main.deploy_to_web", AsyncMock(return_value=True)
+        ) as mock_deploy:
+            code = main(["--site", "all", "--deploy"])
+
+        assert code == 0
+        assert [call.args[0].key for call in scrape.await_args_list] == ["deployable"]
+        assert mock_deploy.await_count == 1
+        assert "not deployed: published-elsewhere" in capsys.readouterr().out
+
     def test_deploy_skipped_when_no_events_and_no_errors(self, capsys: Any) -> None:
         assert self._run(["--deploy"], [([], [])]) == 0
         assert self.deploy_calls == 0
@@ -579,13 +605,13 @@ class TestDeployTargetGuard:
         d = datetime.now() + timedelta(days=1)
         return [Event(venue_key="v", venue_name="V", title="T", date=d)]
 
-    def test_site_without_target_repo_is_skipped(self, capsys: Any) -> None:
+    def test_site_without_target_repo_is_refused(self, capsys: Any) -> None:
         with patch.dict(
             os.environ, {"GIT_REPOSITORY_URL": "https://github.com/x/other.git"}
         ), patch("around_the_grounds.main._deploy_with_github_auth") as mock_deploy:
             ok = asyncio.run(deploy_to_web(self._events(), site=self._site()))
 
-        assert ok is True
+        assert ok is False
         mock_deploy.assert_not_called()
         assert "has no target_repo" in capsys.readouterr().out
 

@@ -350,16 +350,16 @@ async def deploy_to_web(
     site: Optional[SiteConfig] = None,
 ) -> bool:
     """Generate web data and deploy to Vercel via git."""
-    # A site without a target repo is preview-only. Never let it fall through
-    # to GIT_REPOSITORY_URL / DEFAULT_GIT_REPOSITORY: a root-mode deploy
-    # force-pushes, which would overwrite another site's repository (e.g.
-    # during `--site all --deploy`). Skipping is not a failure.
+    # Never let a site without a target repo fall through to GIT_REPOSITORY_URL /
+    # DEFAULT_GIT_REPOSITORY: a root-mode deploy force-pushes, which would
+    # overwrite another site's repository. It is a failure because someone asked
+    # for this deploy; `--site all` leaves such sites out before scraping.
     if site and not site.target_repo and not git_repo_url:
         print(
-            f"⏭️  Skipping deploy: site '{site.key}' has no target_repo "
+            f"❌ Not deploying: site '{site.key}' has no target_repo "
             "(set one in its config or pass --git-repo)"
         )
-        return True
+        return False
 
     try:
         # Determine target repo
@@ -959,6 +959,14 @@ async def async_main(args: argparse.Namespace) -> int:
         if not sites:
             print("No site configs found in config/sites/")
             return 1
+        if args.deploy and not getattr(args, "git_repo", None):
+            # Sites published some other way (e.g. --output-dir) have nowhere to
+            # deploy to. Scraping them anyway would cost minutes and let their
+            # venue failures set the exit code for the sites that do deploy.
+            skipped = [site.key for site in sites if not site.target_repo]
+            if skipped:
+                print(f"⏭️  No target_repo, not deployed: {', '.join(skipped)}")
+            sites = [site for site in sites if site.target_repo]
     elif site_key:
         try:
             sites = [load_site_config(site_key)]
@@ -1015,7 +1023,10 @@ async def async_main(args: argparse.Namespace) -> int:
             )
             output_ok = output_ok and published
 
-        if (errors and not events) or not output_ok:
+        # A tap-list site with nothing in season still publishes a page, and
+        # publish_to_directory fails by itself when every venue failed.
+        scraped_nothing = bool(errors) and not events and not output_dir
+        if scraped_nothing or not output_ok:
             any_failure = True
         elif errors:
             any_partial = True

@@ -143,6 +143,13 @@ class TestCli:
         argv = ["--site", "seattle-freshies", "--output-dir", str(tmp_path)]
         assert self._run(argv, published=False) == 1
 
+    def test_nothing_in_season_with_a_failed_venue_is_exit_2(
+        self, tmp_path: Path
+    ) -> None:
+        """The page was published; only exit 1 means nothing was."""
+        argv = ["--site", "seattle-freshies", "--output-dir", str(tmp_path)]
+        assert self._run(argv, scrape=([], [_error(VENUES[0])])) == 2
+
     def test_rejects_multiple_sites(self, tmp_path: Path, capsys: Any) -> None:
         assert self._run(["--site", "all", "--output-dir", str(tmp_path)]) == 1
         assert self.scrape_calls == 0

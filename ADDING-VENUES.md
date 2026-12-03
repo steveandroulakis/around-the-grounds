@@ -298,9 +298,9 @@ To create a new template, add a directory under `public_templates/` with at leas
    - **Subdir mode + Vercel**: Create a Vercel project watching the repo, set the "Output Directory" to match your `deploy_subdir` value (e.g. `public`)
 3. Install your GitHub App on the repo (it needs Contents: Read & Write)
 
-A site with no `target_repo` is **preview-only**: `--deploy` skips it (with a
-message) instead of falling back to `GIT_REPOSITORY_URL` or the default repo,
-unless you pass `--git-repo` explicitly.
+A site with no `target_repo` cannot be deployed unless you pass `--git-repo`:
+`--site <key> --deploy` exits 1 rather than falling back to another site's repo,
+and `--site all --deploy` leaves the site out.
 
 ### 4. Test and Deploy
 

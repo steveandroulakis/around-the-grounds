@@ -269,9 +269,6 @@ HAIKU_PROMPT_FILE=/path/to/custom_prompt.txt
 TEMPORAL_ADDRESS=your-namespace.acct.tmprl.cloud:7233
 TEMPORAL_NAMESPACE=default
 TEMPORAL_API_KEY=your-temporal-api-key
-
-# Optional: override the target repo at the CLI level
-GIT_REPOSITORY_URL=https://github.com/username/target-repo.git
 ```
 
 ## Architecture at a glance
