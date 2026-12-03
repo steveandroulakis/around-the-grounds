@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import re
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
@@ -13,36 +12,8 @@ except ImportError:
 
 from ..models import Venue, Event
 from ..parsers import ParserRegistry
-from ..parsers.generic.listing_common import EmptyTapListError
-from ..utils.listing_matcher import ListingMatcher
-
-# Beer events that belong to no seasonal category: festivals, releases,
-# tastings, and the like. Checked against the title only, for venues with
-# ``event_filter``; a description mentions "release" or "tasting" too freely.
-EVENT_INCLUDE = [
-    r"\bfest(?:ival)?\b",  # Winter Beer Fest, Harvest Fest
-    r"\bbeer[\s-]*(?:fest|taste|tasting|dinner|pairing|week|release)",
-    r"\breleases?\b",  # Rusty Nail Barrel-Aged Release
-    r"\btappings?\b",
-    r"\btap[\s-]*takeover\b",
-    r"\bbrewer(?:s|'s|’s|y)?[\s-]*night\b",
-    r"\bpint[\s-]*night\b",
-    r"\banniversary\b",  # Fremont Brewing 17th Anniversary Party
-    r"\bcollab(?:oration)?\b",
-    r"\bbarrel[\s-]*aged\b",
-    r"\b(?:cask|firkin)s?\b",
-    r"\bbottle[\s-]*share\b",
-    r"\bvertical\b",
-    r"\bbarley[\s-]*wine",
-]
-
-# Calendar entries that use one of those words without being an event.
-# Checked against the title only.
-EVENT_EXCLUDE = [
-    r"\bclosed\b",  # "Closed for Oktoberfest setup"
-    r"\bhours\b",  # "Oktoberfest weekend hours"
-]
-
+from ..parsers.base import EmptyTapListError
+from ..utils.event_filter import filter_beer_events
 
 # A tap-list source that answered with no entries at all (see
 # EmptyTapListError); reported like a failure, worded differently.
@@ -103,7 +74,12 @@ class ScraperCoordinator:
         venue_order: Dict[str, int] = {v.key: idx for idx, v in enumerate(venues)}
         event_windows = self._event_windows(venues)
 
-        connector = aiohttp.TCPConnector(limit=self.max_concurrent)
+        # Waiting for a free connection counts toward a request's timeout, so a
+        # few hung sites would time out healthy venues queued behind them. Sites
+        # with many venues get a larger pool; the rest keep max_concurrent.
+        connector = aiohttp.TCPConnector(
+            limit=max(self.max_concurrent, len(venues) // 4)
+        )
         async with aiohttp.ClientSession(
             connector=connector,
             timeout=self.timeout,
@@ -189,7 +165,13 @@ class ScraperCoordinator:
                 )
                 events = await parser.parse(session)
                 self.logger.info(f"Found {len(events)} events for {venue.name}")
-                events = self._apply_event_filter(venue, events)
+                found = len(events)
+                events = filter_beer_events(events, venue.parser_config)
+                if len(events) != found:
+                    self.logger.info(
+                        f"{venue.name}: {len(events)} of {found} events match "
+                        "event_filter"
+                    )
 
                 # Warn about events missing start_time unless venue opts out.
                 # Listings (e.g. beers on tap) never have times.
@@ -294,56 +276,6 @@ class ScraperCoordinator:
             if isinstance(days, int) and not isinstance(days, bool) and days > 0:
                 windows[venue.key] = days
         return windows
-
-    def _apply_event_filter(self, venue: Venue, events: List[Event]) -> List[Event]:
-        """Keep only beer events when the venue sets ``event_filter``.
-
-        An event is kept when it matches one of the venue's listing
-        categories (the listing matchers, with the venue's ``*_include`` /
-        ``*_exclude`` patterns, but keeping festivals), which also records
-        the first category matched, or when it is a beer event of no season:
-        ``EVENT_INCLUDE`` on the title, the venue's ``event_include`` on
-        title and description. Notices (``EVENT_EXCLUDE`` on the title, the
-        venue's ``event_exclude`` on title and description) are dropped.
-        Listings are already filtered by their parsers and pass through
-        untouched.
-        """
-        config = venue.parser_config or {}
-        if not config.get("event_filter"):
-            return events
-        matchers = ListingMatcher.for_venue(config, default_exclude=False)
-        title_include = [re.compile(p, re.IGNORECASE) for p in EVENT_INCLUDE]
-        title_exclude = [re.compile(p, re.IGNORECASE) for p in EVENT_EXCLUDE]
-        venue_include = ListingMatcher._compile(
-            ListingMatcher._as_list(config.get("event_include")), "event_include"
-        )
-        venue_exclude = ListingMatcher._compile(
-            ListingMatcher._as_list(config.get("event_exclude")), "event_exclude"
-        )
-        kept = []
-        for e in events:
-            if e.kind == "listing":
-                kept.append(e)
-                continue
-            texts = [t for t in (e.title, e.description) if t]
-            if any(p.search(e.title) for p in title_exclude) or any(
-                p.search(t) for p in venue_exclude for t in texts
-            ):
-                continue
-            for matcher in matchers:
-                if matcher.matches(e.title, e.description):
-                    e.category = matcher.category
-                    kept.append(e)
-                    break
-            else:
-                if any(p.search(e.title) for p in title_include) or any(
-                    p.search(t) for p in venue_include for t in texts
-                ):
-                    kept.append(e)
-        self.logger.info(
-            f"{venue.name}: {len(kept)} of {len(events)} events match event_filter"
-        )
-        return kept
 
     def _filter_and_sort_events(
         self,

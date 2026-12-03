@@ -239,7 +239,7 @@ events.
 
 - `event_filter` keeps events matching any of the venue's listing categories
   (setting `Event.category`, shown as a tag) plus untagged general beer events
-  by title (`EVENT_INCLUDE` in `scrapers/coordinator.py`: fest, release,
+  by title (`EVENT_INCLUDE` in `utils/event_filter.py`: fest, release,
   tapping, anniversary, cask, and so on). Titles saying "closed" or "hours"
   are dropped (`EVENT_EXCLUDE`). Family events with a seasonal word, such as
   pumpkin carving, are kept on purpose.

@@ -258,7 +258,8 @@ around_the_grounds/
 │   ├── vision_analyzer.py         # AI vision analysis for vendor identification
 │   ├── haiku_generator.py         # AI haiku generation (weather-grounded, claude-sonnet-4-6)
 │   ├── ics_generator.py           # RFC 5545 .ics calendar feed (deterministic output)
-│   ├── listing_matcher.py         # Fresh-hop include/exclude matcher for tap-list entries
+│   ├── listing_matcher.py         # Seasonal-beer include/exclude matcher for tap-list entries
+│   ├── event_filter.py            # Opt-in filter keeping only a venue's beer events
 │   ├── host_throttle.py           # Per-host request spacing for shared upstream hosts
 │   ├── schedule_text.py           # Forgiving readers for hand-typed days, dates, hours, CLOSED
 │   └── weather.py                 # Open-Meteo weather fetch (free, no API key)

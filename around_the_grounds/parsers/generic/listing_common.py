@@ -18,6 +18,7 @@ from ...models import Event, Venue
 from ...utils.host_throttle import listing_throttle
 from ...utils.listing_matcher import ListingMatcher
 from ...utils.timezone_utils import now_in_site_timezone_naive
+from ..base import EmptyTapListError
 
 DEFAULT_TIMEZONE = "America/Los_Angeles"
 
@@ -42,16 +43,6 @@ _TAP_NUMBER = re.compile(r"^\d{1,3}\.\s+(?=\S)")
 _MINOR_WORDS = frozenset(
     "a an and as at but by for in of on or the to vs w/ with".split()
 )
-
-
-class EmptyTapListError(ValueError):
-    """A tap-list source answered but yielded no entries at all.
-
-    Not the same as no seasonal beers: a menu with beers but none in season is
-    normal. An empty one almost always means the page moved or changed shape
-    (Old Stove Gardens' menu slug, 2026-12-02), and treating it as "checked,
-    nothing on" would tell visitors something untrue.
-    """
 
 
 @dataclass

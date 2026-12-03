@@ -222,7 +222,7 @@ These `parser_config` options work with every event parser (`html`,
 
 | Option | Effect |
 |--------|--------|
-| `"event_filter": true` | Keep only beer events. Kept and tagged with a category: events whose title/description match one of the venue's listing categories (fresh hop, festbier, pumpkin, winter; narrow with `listing_categories`; the per-category `*_include` / `*_exclude` patterns apply; festivals are kept). Kept untagged: events whose title has a general beer-event word (fest, release, tapping, tap takeover, anniversary, cask, barrel-aged, brewers night, …; `EVENT_INCLUDE` in `scrapers/coordinator.py`). Dropped: titles that say "closed" or "hours" |
+| `"event_filter": true` | Keep only beer events. Kept and tagged with a category: events whose title/description match one of the venue's listing categories (fresh hop, festbier, pumpkin, winter; narrow with `listing_categories`; the per-category `*_include` / `*_exclude` patterns apply; festivals are kept). Kept untagged: events whose title has a general beer-event word (fest, release, tapping, tap takeover, anniversary, cask, barrel-aged, brewers night, …; `EVENT_INCLUDE` in `utils/event_filter.py`). Dropped: titles that say "closed" or "hours" |
 | `"event_include": ["bodhi"]` | With `event_filter`: extra patterns that keep an event when its title or description matches. `["."]` keeps everything from a source that lists only beer events, while still tagging the seasonal ones |
 | `"event_exclude": ["fun run"]` | With `event_filter`: extra patterns that drop an event when its title or description matches |
 | `"event_window_days": 365` | Keep events up to this many days ahead instead of the default 7 (fests are announced months out) |

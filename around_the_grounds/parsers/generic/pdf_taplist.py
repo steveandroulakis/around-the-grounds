@@ -45,7 +45,6 @@ from urllib.parse import urljoin, urlparse
 
 import aiohttp
 from bs4 import BeautifulSoup, Tag
-from pypdf import PdfReader
 
 from ...models import Event
 from ..base import BaseParser
@@ -86,6 +85,10 @@ def extract_pdf_lines(data: bytes, layout: bool = False) -> List[str]:
     printed line together when the PDF stores each word on its own.
     """
     try:
+        # Imported here so that a worker without pypdf (an image built before it
+        # was added) loses this venue rather than every site.
+        from pypdf import PdfReader
+
         reader = PdfReader(io.BytesIO(data))
         text = "\n".join(
             (

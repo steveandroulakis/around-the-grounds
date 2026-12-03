@@ -207,6 +207,28 @@ CATEGORIES: Dict[str, Tuple[List[str], List[str], str, List[str]]] = {
 }
 
 
+def as_list(value: Any) -> List[Any]:
+    """A config value that may be one pattern or a list of them, as a list."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value]
+    return list(value)
+
+
+def compile_patterns(patterns: Sequence[Any], key: str) -> List[Pattern[str]]:
+    """Compile case-insensitive *patterns*; errors name the config *key*."""
+    compiled = []
+    for pattern in patterns:
+        if not isinstance(pattern, str):
+            raise ValueError(f"{key} patterns must be strings, got {pattern!r}")
+        try:
+            compiled.append(re.compile(pattern, re.IGNORECASE))
+        except re.error as e:
+            raise ValueError(f"Invalid {key} pattern {pattern!r}: {e}") from e
+    return compiled
+
+
 class ListingMatcher:
     """Case-insensitive include/exclude matcher over an entry's text fields."""
 
@@ -222,16 +244,16 @@ class ListingMatcher:
             raise ValueError(f"Unknown listing category {category!r}")
         base_include, base_exclude, prefix, description_include = CATEGORIES[category]
         self.category = category
-        self._include = self._compile(
+        self._include = compile_patterns(
             base_include + list(include or []), f"{prefix}_include"
         )
-        self._description_include = self._compile(
+        self._description_include = compile_patterns(
             description_include, f"{prefix}_include"
         )
-        self._name_exclude = self._compile(
+        self._name_exclude = compile_patterns(
             base_exclude if default_exclude else [], f"{prefix}_exclude"
         )
-        self._exclude = self._compile(list(exclude or []), f"{prefix}_exclude")
+        self._exclude = compile_patterns(list(exclude or []), f"{prefix}_exclude")
 
     @classmethod
     def from_config(
@@ -252,8 +274,8 @@ class ListingMatcher:
         prefix = CATEGORIES[category][2]
         config = parser_config or {}
         return cls(
-            include=cls._as_list(config.get(f"{prefix}_include")),
-            exclude=cls._as_list(config.get(f"{prefix}_exclude")),
+            include=as_list(config.get(f"{prefix}_include")),
+            exclude=as_list(config.get(f"{prefix}_exclude")),
             default_exclude=default_exclude,
             category=category,
         )
@@ -265,7 +287,7 @@ class ListingMatcher:
         """One matcher per category the venue lists (``listing_categories``,
         default: every built-in category)."""
         config = parser_config or {}
-        categories = cls._as_list(config.get("listing_categories")) or list(CATEGORIES)
+        categories = as_list(config.get("listing_categories")) or list(CATEGORIES)
         return [
             cls.from_config(config, default_exclude=default_exclude, category=c)
             for c in categories
@@ -302,23 +324,3 @@ class ListingMatcher:
         if not any(p.search(description) for p in self._description_include):
             return False
         return not self._excluded(list(texts) + [description])
-
-    @staticmethod
-    def _as_list(value: Any) -> List[Any]:
-        if value is None:
-            return []
-        if isinstance(value, str):
-            return [value]
-        return list(value)
-
-    @staticmethod
-    def _compile(patterns: Sequence[Any], key: str) -> List[Pattern[str]]:
-        compiled = []
-        for pattern in patterns:
-            if not isinstance(pattern, str):
-                raise ValueError(f"{key} patterns must be strings, got {pattern!r}")
-            try:
-                compiled.append(re.compile(pattern, re.IGNORECASE))
-            except re.error as e:
-                raise ValueError(f"Invalid {key} pattern {pattern!r}: {e}") from e
-        return compiled
