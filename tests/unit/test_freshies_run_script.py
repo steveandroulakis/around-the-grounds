@@ -33,7 +33,21 @@ exec "$@"
 """
 UV_STUB = """#!/usr/bin/env bash
 echo "uv $*" >> "$CALLS"
+# Like a publish: write data.json into the web root (--output-dir's value).
+if [ -n "${DATA_JSON:-}" ]; then
+    out="${@: -1}"
+    mkdir -p "$out" && printf '%s' "$DATA_JSON" > "$out/data.json"
+fi
 exit "${UV_EXIT:-0}"
+"""
+# Records each healthchecks.io ping: its URL, then its body.
+CURL_STUB = """#!/usr/bin/env bash
+body=""
+while [ $# -gt 1 ]; do
+    if [ "$1" = "--data-raw" ]; then body="$2"; shift; fi
+    shift
+done
+printf '%s\\n%s\\n---\\n' "$1" "$body" >> "$PINGS"
 """
 
 pytestmark = pytest.mark.skipif(
@@ -62,7 +76,7 @@ def _run(
 ) -> "subprocess.CompletedProcess[str]":
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    for name, body in (("flock", FLOCK_STUB), ("uv", UV_STUB)):
+    for name, body in (("flock", FLOCK_STUB), ("uv", UV_STUB), ("curl", CURL_STUB)):
         (bin_dir / name).write_text(body)
         (bin_dir / name).chmod(0o755)
     full_env = {
@@ -71,6 +85,7 @@ def _run(
         "HOME": str(tmp_path / "home"),
         "REPO_DIR": str(fake_repo),
         "CALLS": str(tmp_path / "calls.txt"),
+        "PINGS": str(tmp_path / "pings.txt"),
     }
     full_env.update(env or {})
     return subprocess.run(
@@ -225,3 +240,116 @@ def test_crontab_example_names_the_site_on_each_line() -> None:
         "yakima-freshies": "37",
     }
     assert set(minutes) <= keys
+
+
+HC = "https://hc-ping.com/test-uuid"
+
+
+def _pings(tmp_path: Path) -> List[List[str]]:
+    """Each ping as [url, body lines...]."""
+    path = tmp_path / "pings.txt"
+    if not path.exists():
+        return []
+    return [
+        [line for line in chunk.strip("\n").split("\n")]
+        for chunk in path.read_text().split("---\n")
+        if chunk.strip()
+    ]
+
+
+def _published(*failed: str) -> str:
+    venues = [{"key": f"{name.lower()}-taps", "name": name} for name in failed]
+    return json.dumps({"events": [], "failed_venues": venues})
+
+
+def _hc_run(
+    tmp_path: Path, fake_repo: Path, status: int, *failed: str
+) -> "subprocess.CompletedProcess[str]":
+    env = {
+        "HEALTHCHECK_URL": HC,
+        "WEB_ROOT": str(tmp_path / "www"),
+        "UV_EXIT": str(status),
+        "DATA_JSON": _published(*failed),
+    }
+    return _run(tmp_path, fake_repo, ["seattle-freshies"], env)
+
+
+class TestHealthchecks:
+    def test_known_failures_ping_success_with_details(
+        self, tmp_path: Path, fake_repo: Path
+    ) -> None:
+        # First run: a baseline, so a venue already down does not alert.
+        _hc_run(tmp_path, fake_repo, 2, "Uber")
+        _hc_run(tmp_path, fake_repo, 2, "Uber")
+
+        assert [p[0] for p in _pings(tmp_path)] == [f"{HC}/0", f"{HC}/0"]
+        assert _pings(tmp_path)[1][1:] == [
+            "seattle-freshies: exit code 2",
+            "failing: Uber",
+        ]
+
+    def test_a_newly_failing_venue_alerts_once(
+        self, tmp_path: Path, fake_repo: Path
+    ) -> None:
+        _hc_run(tmp_path, fake_repo, 2, "Uber")
+        result = _hc_run(tmp_path, fake_repo, 2, "Uber", "Outer")
+        _hc_run(tmp_path, fake_repo, 2, "Uber", "Outer")
+
+        pings = _pings(tmp_path)
+        assert [p[0] for p in pings] == [f"{HC}/0", f"{HC}/fail", f"{HC}/0"]
+        assert pings[1][1:] == [
+            "seattle-freshies: exit code 2",
+            "failing: Outer; Uber",
+            "newly failing: Outer",
+        ]
+        assert "newly failing: Outer" in result.stdout
+        assert result.returncode == 2
+
+    def test_a_venue_that_recovers_and_breaks_again_alerts_again(
+        self, tmp_path: Path, fake_repo: Path
+    ) -> None:
+        _hc_run(tmp_path, fake_repo, 2, "Outer")
+        _hc_run(tmp_path, fake_repo, 0)
+        _hc_run(tmp_path, fake_repo, 2, "Outer")
+
+        assert [p[0] for p in _pings(tmp_path)] == [
+            f"{HC}/0",
+            f"{HC}/0",
+            f"{HC}/fail",
+        ]
+
+    @pytest.mark.parametrize("status,ping", [(1, "1"), (75, "0"), (3, "3")])
+    def test_other_exit_codes(
+        self, tmp_path: Path, fake_repo: Path, status: int, ping: str
+    ) -> None:
+        _hc_run(tmp_path, fake_repo, 2, "Uber")
+        _hc_run(tmp_path, fake_repo, status, "Uber", "Outer")
+
+        assert _pings(tmp_path)[-1][0] == f"{HC}/{ping}"
+
+    def test_unpublished_runs_keep_the_last_state(
+        self, tmp_path: Path, fake_repo: Path
+    ) -> None:
+        # A run that published nothing (1) or was skipped (75) says nothing
+        # about which venues fail; the next partial run compares with the
+        # last one that published.
+        _hc_run(tmp_path, fake_repo, 2, "Uber")
+        _hc_run(tmp_path, fake_repo, 75, "Uber", "Outer")
+        _hc_run(tmp_path, fake_repo, 2, "Uber", "Outer")
+
+        assert _pings(tmp_path)[-1][0] == f"{HC}/fail"
+
+    def test_without_a_url_nothing_is_pinged_but_state_is_kept(
+        self, tmp_path: Path, fake_repo: Path
+    ) -> None:
+        env = {
+            "WEB_ROOT": str(tmp_path / "www"),
+            "UV_EXIT": "2",
+            "DATA_JSON": _published("Uber"),
+        }
+        result = _run(tmp_path, fake_repo, ["seattle-freshies"], env)
+
+        assert result.returncode == 2
+        assert _pings(tmp_path) == []
+        state = tmp_path / "home" / ".local" / "state" / "freshies"
+        assert (state / "seattle-freshies.failed").read_text() == "uber-taps\tUber\n"

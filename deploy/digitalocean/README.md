@@ -133,13 +133,30 @@ After the site's next run, check `~freshies/logs/$SITE.log`:
 | 1 | Nothing published (every venue failed, or a write error); last copy kept |
 | 75 | Skipped: this site's previous run was still going, or another site's run did not finish in time |
 
-Optional: create a check per site at healthchecks.io (hourly, with a grace
-period) and put `HEALTHCHECK_URL=<its ping URL>` at the start of that site's
-cron line (see `crontab.example`) to be emailed if runs stop or fail. A
-`HEALTHCHECK_URL=` line of its own applies to every site in the crontab, so
-use that form only while there is one site.
-Exit codes 2 and 75 ping as success, so one unreachable venue does not alert;
-only a run that published nothing does.
+### Monitoring with healthchecks.io
+
+Create one check per site at healthchecks.io: period 1 hour, grace about 30
+minutes (a run can wait up to 25 minutes for another site's turn). Put
+`HEALTHCHECK_URL=<its ping URL>` at the start of that site's cron line (see
+`crontab.example`). A `HEALTHCHECK_URL=` line of its own would apply to every
+site in the crontab, so keep it on each line.
+
+What alerts (one email when a check goes down, one when it comes back up):
+
+| Run | Ping |
+|-----|------|
+| No run at all within the period plus grace | Down (the check times out) |
+| 1: nothing published | Failure |
+| 2: some venues failed, and one of them did not fail last time | Failure, then success on the next run if nothing else broke |
+| 2: the same venues failed as last time | Success |
+| 0, or 75 (skipped) | Success |
+
+So a venue that breaks, including a tap list that comes back empty, sends one
+email naming it; a venue that stays down (a dead site) does not alert every
+hour. Each ping's body lists the failing and newly failing venues, which the
+check's event log shows. The last published run's failing venues are kept in
+`~/.local/state/freshies/<site>.failed` (`STATE_DIR` overrides it); the first
+run after setup only records them, so venues already down do not alert.
 
 ## Changes to the Apache config
 

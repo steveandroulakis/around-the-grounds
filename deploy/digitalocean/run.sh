@@ -8,7 +8,8 @@
 #
 # The document root defaults to /var/www/<host of the site's public_url>.
 # Overridable via environment: REPO_DIR, WEB_ROOT, LOCK_FILE,
-# QUEUE_LOCK, QUEUE_WAIT, HEALTHCHECK_URL (optional healthchecks.io ping URL).
+# QUEUE_LOCK, QUEUE_WAIT, STATE_DIR (last run's failing venues; default
+# ~/.local/state/freshies), HEALTHCHECK_URL (optional healthchecks.io ping URL).
 set -uo pipefail
 
 SITES="seattle-freshies portland-freshies yakima-freshies"
@@ -69,14 +70,55 @@ status=$?
 # site's run did not finish in time.
 echo "$(now) $SITE_KEY: finished with exit code $status"
 
-# healthchecks.io counts any non-zero status as a failure. A partial run (2)
-# still published and a skipped run (75) is not an outage, so both ping as
-# success; only 1 and unexpected codes alert.
+# Which venues failed this run, from the published data.json ("key<TAB>name"
+# per line), compared with the last run that published (kept in STATE_DIR).
+# A venue that fails every run (a dead site) alerts once, not hourly.
+STATE_DIR="${STATE_DIR:-$HOME/.local/state/freshies}"
+state="$STATE_DIR/$SITE_KEY.failed"
+failing=""
+newly=""
+if [ "$status" = 0 ] || [ "$status" = 2 ]; then
+    if current=$(python3 -c '
+import json, sys
+data = json.load(open(sys.argv[1]))
+for v in sorted(data.get("failed_venues") or [], key=lambda v: v.get("key", "")):
+    print("%s\t%s" % (v.get("key", ""), v.get("name", "")))
+' "$WEB_ROOT/data.json" 2>/dev/null); then
+        failing=$(printf '%s\n' "$current" | cut -f2 | sed '/^$/d')
+        # No state yet (first run after setup): record a baseline, alert
+        # nothing.
+        if [ -f "$state" ]; then
+            newly=$(comm -13 <(LC_ALL=C sort "$state") \
+                <(printf '%s\n' "$current" | sed '/^$/d' | LC_ALL=C sort) \
+                | cut -f2)
+        fi
+        mkdir -p "$STATE_DIR" \
+            && printf '%s\n' "$current" | sed '/^$/d' > "$state.tmp" \
+            && mv "$state.tmp" "$state"
+    else
+        echo "$(now) $SITE_KEY: could not read $WEB_ROOT/data.json"
+    fi
+fi
+[ -n "$newly" ] && echo "$(now) $SITE_KEY: newly failing: $(printf '%s' "$newly" | paste -sd ';' - | sed 's/;/; /g')"
+
+# healthchecks.io counts any non-zero status as a failure. A skipped run (75)
+# is not an outage, and a partial run (2) still published, so both ping as
+# success, except that a partial run with a venue that did not fail last time
+# pings as a failure: one "down" email naming it, then "up" on the next run
+# if nothing else broke. A run that published nothing (1) always alerts. The
+# ping body (shown in the check's event log) lists the failing venues.
 if [ -n "${HEALTHCHECK_URL:-}" ]; then
     case "$status" in
-        2|75) ping_status=0 ;;
+        75) ping_status=0 ;;
+        2) if [ -n "$newly" ]; then ping_status=fail; else ping_status=0; fi ;;
         *) ping_status=$status ;;
     esac
-    curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL/$ping_status" > /dev/null || true
+    body="$SITE_KEY: exit code $status"
+    [ -n "$failing" ] && body="$body
+failing: $(printf '%s' "$failing" | paste -sd ';' - | sed 's/;/; /g')"
+    [ -n "$newly" ] && body="$body
+newly failing: $(printf '%s' "$newly" | paste -sd ';' - | sed 's/;/; /g')"
+    curl -fsS -m 10 --retry 3 --data-raw "$body" \
+        "$HEALTHCHECK_URL/$ping_status" > /dev/null || true
 fi
 exit "$status"

@@ -4,7 +4,8 @@
 # rather than overlapping it.
 #
 # Optional: put each site's healthchecks.io check URL at the start of its
-# line, as in the commented example.
+# line, as in the commented example (see "Monitoring with healthchecks.io" in
+# README.md for what alerts).
 7 * * * * $HOME/around-the-grounds/deploy/digitalocean/run.sh seattle-freshies >> $HOME/logs/seattle-freshies.log 2>&1
 22 * * * * $HOME/around-the-grounds/deploy/digitalocean/run.sh portland-freshies >> $HOME/logs/portland-freshies.log 2>&1
 37 * * * * $HOME/around-the-grounds/deploy/digitalocean/run.sh yakima-freshies >> $HOME/logs/yakima-freshies.log 2>&1
