@@ -5,8 +5,7 @@ A taproom's TV board lives at ``business.untappd.com/app/boards/<id>/page/1``
 app, but it arrives with the whole board as JSON in the ``data-react-props``
 attribute of one element: its menus, their sections, and each item's name,
 brewery, style, and ABV. This parser reads that JSON. business.untappd.com
-answers the droplet; untappd.com venue pages do not, which is why the
-untappd-venue parser cannot be used there.
+answers requests from a server; untappd.com venue pages do not.
 
 Config (``source_type: "untappd-board"``)::
 

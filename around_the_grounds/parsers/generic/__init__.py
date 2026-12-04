@@ -10,7 +10,6 @@ from .html_taplist import (
     HtmlTaplistParser,
     TapHunterParser,
 )
-from .image_taplist import ImageTaplistParser
 from .json_ld import JsonLdParser
 from .menu_tools import MenuToolsParser
 from .pdf_taplist import PdfTaplistParser
@@ -22,7 +21,6 @@ from .tap_rows import TapRowsParser
 from .text_taplist import TextTaplistParser
 from .untappd_board import UntappdBoardParser
 from .untappd_embed import UntappdEmbedParser
-from .untappd_venue import UntappdVenueParser
 from .wordpress import WordPressParser
 
 __all__ = [
@@ -31,7 +29,6 @@ __all__ = [
     "AjaxParser",
     "JsonLdParser",
     "UntappdEmbedParser",
-    "UntappdVenueParser",
     "SheetTaplistParser",
     "HtmlTaplistParser",
     "CraftpeakWotParser",
@@ -40,7 +37,6 @@ __all__ = [
     "CanvaParser",
     "TextTaplistParser",
     "PdfTaplistParser",
-    "ImageTaplistParser",
     "AirtableParser",
     "TapHunterParser",
     "FirestoreTaplistParser",

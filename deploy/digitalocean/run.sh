@@ -30,8 +30,8 @@ if [ -z "$known" ]; then
     exit 1
 fi
 
-# Secrets for the scrape (ANTHROPIC_API_KEY, which reads image-only menus)
-# live in a file only this user can read, not in the crontab.
+# Secrets for the scrape, if any, live in a file only this user can read, not
+# in the crontab.
 ENV_FILE="${ENV_FILE:-$HOME/.config/freshies/env}"
 if [ -f "$ENV_FILE" ]; then
     set -a

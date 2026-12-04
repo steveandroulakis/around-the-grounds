@@ -6,9 +6,8 @@ host, GitHub App, Temporal worker, or API key is involved (haiku and vision
 are off for these sites).
 
 One checkout and one user serve every Freshies site (seattlefreshies.com
-first; see `FRESHIES-EXPANSION-PLAN.md` for the others). The commands below
-use two shell variables, so they work for any of them. Set them in each shell
-you paste into:
+first). The commands below use two shell variables, so they work for any of
+them. Set them in each shell you paste into:
 
 ```bash
 SITE=seattle-freshies          # the key of config/sites/<key>.json
@@ -137,21 +136,11 @@ After the site's next run, check `~freshies/logs/$SITE.log`:
 | 124 | Scrape hung and was stopped after `RUN_TIMEOUT` seconds (default 900); last copy kept |
 | 75 | Skipped: this site's previous run was still going, or another site's run did not finish in time |
 
-### Secrets: the Anthropic API key
+### Secrets
 
-Venues whose menus are only images (`image-taplist`) are read with the
-Claude API. `run.sh` loads `~/.config/freshies/env` (`ENV_FILE` overrides
-it) before each scrape, so the key stays out of the crontab:
-
-```bash
-mkdir -p ~/.config/freshies
-(umask 077; echo 'ANTHROPIC_API_KEY=<key>' > ~/.config/freshies/env)
-```
-
-Readings are cached by image content in
-`~/.cache/around-the-grounds/image-menus`, so the API is called only when a
-venue posts a new menu image. Without the key, such venues show as
-"Couldn't check" whenever their image is new.
+No current venue needs an API key. If one does, put it in
+`~/.config/freshies/env` (readable only by the sites' user), not the crontab;
+`run.sh` loads that file before each scrape (`ENV_FILE` overrides the path).
 
 ### Monitoring with healthchecks.io
 

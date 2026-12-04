@@ -1,7 +1,7 @@
 """Tests for the tap-list listing parsers. Fixtures are live responses saved
 on 2026-09-29 (trimmed of scripts/styles): Untappd embeds for The Beer
-Junction, Bale Breaker Seattle and Urban Family; the Untappd venue page for
-The Growler Guys; and Chuck's Hop Shop's Greenwood / Central District sheets."""
+Junction, Bale Breaker Seattle and Urban Family; and Chuck's Hop Shop's
+Greenwood / Central District sheets."""
 
 import logging
 import re
@@ -28,17 +28,12 @@ from around_the_grounds.parsers.generic.untappd_embed import (
     decode_embed_html,
     parse_embed_menu,
 )
-from around_the_grounds.parsers.generic.untappd_venue import (
-    UntappdVenueParser,
-    parse_venue_menu,
-)
 from around_the_grounds.parsers.registry import ParserRegistry
 from around_the_grounds.utils.host_throttle import listing_throttle
 
 LOGGER = logging.getLogger(__name__)
 
 EMBED_URL = "https://business.untappd.com/locations/3026/themes/8580/js"
-GROWLER_GUYS_URL = "https://untappd.com/v/the-growler-guys-seattle-northeast/5527415"
 SHEET_URL = re.compile(
     r"^https://docs\.google\.com/spreadsheets/d/1zzW5XS9[^/]*/gviz/tq"
 )
@@ -75,7 +70,6 @@ class TestRegistry:
         "source_type,parser",
         [
             ("untappd-embed", UntappdEmbedParser),
-            ("untappd-venue", UntappdVenueParser),
             ("sheet-taplist", SheetTaplistParser),
         ],
     )
@@ -417,44 +411,6 @@ class TestUntappdEmbedParser:
             async with aiohttp.ClientSession() as session:
                 with pytest.raises(ValueError, match="Network error"):
                     await UntappdEmbedParser(venue).parse(session)
-
-
-class TestUntappdVenue:
-    @pytest.fixture
-    def html(self, fixtures_dir: Path) -> str:
-        return _read(fixtures_dir, "html", "untappd_venue_growler_guys.html")
-
-    def test_parses_menu_items(self, html: str) -> None:
-        entries = parse_venue_menu(html)
-
-        assert len(entries) == 52
-        kolsch = entries[[e.name for e in entries].index("Fresh Hop Zoigl-Kölsch")]
-        assert kolsch == TapEntry(
-            "Fresh Hop Zoigl-Kölsch", "Zoiglhaus Brewing Company", "Kölsch", "4.9%"
-        )
-
-    def test_item_without_abv(self, html: str) -> None:
-        root_beer = next(e for e in parse_venue_menu(html) if e.name == "Root Beer")
-        assert root_beer.abv is None
-
-    def test_page_without_published_menu(self) -> None:
-        assert parse_venue_menu("<html><body><h1>Chuck's</h1></body></html>") == []
-
-    @pytest.mark.asyncio
-    async def test_parse_returns_fresh_hop_listings(self, html: str) -> None:
-        venue = Venue(
-            "growler-guys", "The Growler Guys", GROWLER_GUYS_URL, "untappd-venue"
-        )
-        with aioresponses() as m:
-            m.get(GROWLER_GUYS_URL, status=200, body=html)
-            async with aiohttp.ClientSession() as session:
-                events = await UntappdVenueParser(venue).parse(session)
-
-        fresh_hops = [e.title for e in events if e.category == "fresh-hop"]
-        assert len(fresh_hops) == 10
-        assert "Green Rush Fresh Hop IPA (2026)" in fresh_hops
-        festbiers = [e.title for e in events if e.category == "festbier"]
-        assert festbiers == ["Festbier", "Octorok"]  # Octorok matches by style
 
 
 class TestSheetTaplist:
