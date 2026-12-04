@@ -254,7 +254,6 @@ class TestListingVenues:
     def test_only_tap_list_parsers_produce_listings(self) -> None:
         listing_types = {
             "untappd-embed",
-            "untappd-venue",
             "sheet-taplist",
             "html-taplist",
             "craftpeak-wot",
@@ -263,7 +262,6 @@ class TestListingVenues:
             "canva",
             "text-taplist",
             "pdf-taplist",
-            "image-taplist",
             "airtable",
             "taphunter",
             "menu-tools",

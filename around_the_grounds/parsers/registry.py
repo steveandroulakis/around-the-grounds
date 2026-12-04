@@ -15,7 +15,6 @@ from .generic import (
     FirestoreTaplistParser,
     HtmlSelectorParser,
     HtmlTaplistParser,
-    ImageTaplistParser,
     JsonLdParser,
     MenuToolsParser,
     PdfTaplistParser,
@@ -28,7 +27,6 @@ from .generic import (
     TextTaplistParser,
     UntappdBoardParser,
     UntappdEmbedParser,
-    UntappdVenueParser,
     WordPressParser,
 )
 from .lucky_envelope import LuckyEnvelopeParser
@@ -47,7 +45,6 @@ class ParserRegistry:
         "ajax": AjaxParser,
         "json-ld": JsonLdParser,
         "untappd-embed": UntappdEmbedParser,
-        "untappd-venue": UntappdVenueParser,
         "sheet-taplist": SheetTaplistParser,
         "html-taplist": HtmlTaplistParser,
         "craftpeak-wot": CraftpeakWotParser,
@@ -56,7 +53,6 @@ class ParserRegistry:
         "canva": CanvaParser,
         "text-taplist": TextTaplistParser,
         "pdf-taplist": PdfTaplistParser,
-        "image-taplist": ImageTaplistParser,
         "airtable": AirtableParser,
         "taphunter": TapHunterParser,
         "menu-tools": MenuToolsParser,
