@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pages of the site. Keep in step with the pages in this
+     template and the site's public_url. The data changes hourly, so each
+     page says changefreq hourly and there is no lastmod. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{public_url}}/fresh-hops.html</loc><changefreq>hourly</changefreq></url>
+  <url><loc>{{public_url}}/festbier.html</loc><changefreq>hourly</changefreq></url>
+  <url><loc>{{public_url}}/pumpkin.html</loc><changefreq>hourly</changefreq></url>
+  <url><loc>{{public_url}}/winter-beers.html</loc><changefreq>hourly</changefreq></url>
+  <url><loc>{{public_url}}/taprooms.html</loc><changefreq>hourly</changefreq></url>
+  {{#events}}
+  <url><loc>{{public_url}}/events.html</loc><changefreq>hourly</changefreq></url>
+  {{/events}}
+</urlset>

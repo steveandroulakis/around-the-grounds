@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: {{public_url}}/sitemap.xml

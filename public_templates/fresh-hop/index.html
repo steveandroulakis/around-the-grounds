@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{site_name}}</title>
+    <!-- The home page is whichever seasonal list is in season. In production
+         Apache answers / with a 302 to it (deploy/digitalocean/*.conf),
+         so this file is only seen in local previews and on hosts without that
+         rule. When the season changes, change the page name here and there. -->
+    <meta http-equiv="refresh" content="0; url=winter-beers.html">
+    <link rel="canonical" href="{{public_url}}/winter-beers.html">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<p><a href="winter-beers.html">{{site_name}}: what's on tap right now</a></p>
+</body>
+</html>

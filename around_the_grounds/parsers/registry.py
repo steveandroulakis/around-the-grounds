@@ -1,18 +1,42 @@
 from typing import Dict, List, Type
 
+from ..models import Venue
 from .bale_breaker import BaleBreakerParser
 from .base import BaseParser
 from .channel_marker import ChannelMarkerParser
 from .chucks_greenwood import ChucksGreenwoodParser
-from .generic import AjaxParser, HtmlSelectorParser, JsonLdParser, WordPressParser
+from .generic import (
+    AirtableParser,
+    AjaxParser,
+    BevwerkParser,
+    CanvaParser,
+    CraftpeakWotParser,
+    DigitalPourParser,
+    FirestoreTaplistParser,
+    HtmlSelectorParser,
+    HtmlTaplistParser,
+    ImageTaplistParser,
+    JsonLdParser,
+    MenuToolsParser,
+    PdfTaplistParser,
+    PourwallParser,
+    SheetTaplistParser,
+    SquareOnlineParser,
+    SquarespaceEventsParser,
+    TapHunterParser,
+    TapRowsParser,
+    TextTaplistParser,
+    UntappdBoardParser,
+    UntappdEmbedParser,
+    UntappdVenueParser,
+    WordPressParser,
+)
 from .lucky_envelope import LuckyEnvelopeParser
 from .obec_brewing import ObecBrewingParser
 from .salehs_corner import SalehsCornerParser
 from .stoup_ballard import StoupBallardParser
 from .urban_family import UrbanFamilyParser
 from .wheelie_pop import WheeliePopParser
-
-from ..models import Venue
 
 
 class ParserRegistry:
@@ -22,6 +46,26 @@ class ParserRegistry:
         "html": HtmlSelectorParser,
         "ajax": AjaxParser,
         "json-ld": JsonLdParser,
+        "untappd-embed": UntappdEmbedParser,
+        "untappd-venue": UntappdVenueParser,
+        "sheet-taplist": SheetTaplistParser,
+        "html-taplist": HtmlTaplistParser,
+        "craftpeak-wot": CraftpeakWotParser,
+        "digitalpour": DigitalPourParser,
+        "bevwerk": BevwerkParser,
+        "canva": CanvaParser,
+        "text-taplist": TextTaplistParser,
+        "pdf-taplist": PdfTaplistParser,
+        "image-taplist": ImageTaplistParser,
+        "airtable": AirtableParser,
+        "taphunter": TapHunterParser,
+        "menu-tools": MenuToolsParser,
+        "firestore-taplist": FirestoreTaplistParser,
+        "square-online": SquareOnlineParser,
+        "tap-rows": TapRowsParser,
+        "pourwall": PourwallParser,
+        "untappd-board": UntappdBoardParser,
+        "squarespace-events": SquarespaceEventsParser,
     }
 
     # Specific parsers — selected by venue.key (takes precedence over generic)

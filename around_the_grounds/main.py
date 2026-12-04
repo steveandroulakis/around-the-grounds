@@ -10,7 +10,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
-from typing import List, Optional
+from typing import Dict, List, Optional
+from urllib.parse import urlsplit
 
 # Load environment variables from .env file
 try:
@@ -24,6 +25,7 @@ except ImportError:
 from .config.loader import load_all_sites, load_site_config, load_site_from_path
 from .config.settings import get_git_repository_url
 from .models import Event, SiteConfig, Venue
+from .parsers import ParserRegistry
 from .scrapers.coordinator import ScraperCoordinator, ScrapingError
 from .utils.github_auth import _sanitize_url
 from .utils.haiku_generator import HaikuGenerator
@@ -160,6 +162,7 @@ async def generate_web_data(
     events: List[Event],
     error_messages: Optional[List[str]] = None,
     site: Optional[SiteConfig] = None,
+    failed_venue_keys: Optional[List[str]] = None,
 ) -> dict:
     """Generate web-friendly JSON data from events."""
     web_events = []
@@ -226,6 +229,16 @@ async def generate_web_data(
             ),
             "location": event.venue_name,
         }
+        # Only emitted for non-default kinds so existing sites' data.json is
+        # unchanged.
+        if event.kind != "event":
+            web_event["kind"] = event.kind
+        if event.category:
+            web_event["category"] = event.category
+        if event.url:
+            web_event["url"] = event.url
+        if event.place:
+            web_event["place"] = event.place
         web_events.append(web_event)
 
     unique_error_messages = list(dict.fromkeys(error_messages or []))
@@ -248,7 +261,7 @@ async def generate_web_data(
         except Exception as e:
             logger.warning("Haiku generation failed: %s", e, exc_info=True)
 
-    return {
+    web_data = {
         "events": web_events,
         "updated": datetime.now(timezone.utc).isoformat(),
         "total_events": len(web_events),
@@ -262,6 +275,72 @@ async def generate_web_data(
         "errors": unique_error_messages,
         "haiku": description,
     }
+    # Tap-list sites also list every venue they check, so a page can say
+    # which places had nothing matching. Omitted when there are none, so
+    # other sites' data.json is unchanged.
+    listing_venues = _listing_venues(site) if site else []
+    if listing_venues and site:
+        web_data["listing_venues"] = listing_venues
+        # Venue names are not unique (a brewery can be both a tap-list venue
+        # and an event source), so pages attribute failures by key.
+        failed = set(failed_venue_keys or [])
+        web_data["failed_venues"] = [
+            {"key": venue.key, "name": venue.name}
+            for venue in site.venues
+            if venue.key in failed
+        ]
+    # Placeholder values for a template shared between sites. Omitted when the
+    # site sets none, so other sites' data.json is unchanged; carried here
+    # because the Temporal deploy activity only ever sees this dict.
+    if site and site.template_vars:
+        web_data["template_vars"] = _site_template_vars(site)
+    # Places whose beer menus cannot be read, named on the pages with links. Omitted when there are none, so other
+    # sites' data.json is unchanged.
+    if site and site.skipped_venues:
+        web_data["skipped_venues"] = _skipped_venues(site)
+    return web_data
+
+
+def _skipped_venues(site: SiteConfig) -> List[dict]:
+    """The published part of *site*'s skipped venues: name, url, and type."""
+    skipped = []
+    for venue in site.skipped_venues:
+        entry = {"name": venue["name"], "url": venue["url"]}
+        if venue.get("type"):
+            entry["type"] = venue["type"]
+        skipped.append(entry)
+    return skipped
+
+
+def _site_template_vars(site: SiteConfig) -> Dict[str, str]:
+    """A site's template values, plus the ones worked out from its venues.
+
+    ``events`` is set for a site with at least one event source, so a shared
+    template can leave its events tab and page out of a site that only lists
+    what is on tap. A site can set ``events`` itself to override this.
+    """
+    values = dict(site.template_vars)
+    if len(site.venues) > len(_listing_venues(site)):
+        values.setdefault("events", "yes")
+    return values
+
+
+def _listing_venues(site: SiteConfig) -> List[dict]:
+    """Venues of *site* whose parser emits listings, in config order."""
+    venues = []
+    for venue in site.venues:
+        try:
+            parser_class = ParserRegistry.get_parser(venue)
+        except ValueError:
+            continue
+        if getattr(parser_class, "PRODUCES_LISTINGS", False):
+            entry = {"key": venue.key, "name": venue.name, "url": venue.url}
+            # Optional grouping for templates, e.g. "taproom" (bottle shops and taprooms) vs breweries.
+            venue_type = (venue.parser_config or {}).get("venue_type")
+            if venue_type:
+                entry["type"] = venue_type
+            venues.append(entry)
+    return venues
 
 
 async def deploy_to_web(
@@ -271,6 +350,17 @@ async def deploy_to_web(
     site: Optional[SiteConfig] = None,
 ) -> bool:
     """Generate web data and deploy to Vercel via git."""
+    # Never let a site without a target repo fall through to GIT_REPOSITORY_URL /
+    # DEFAULT_GIT_REPOSITORY: a root-mode deploy force-pushes, which would
+    # overwrite another site's repository. (The CLI leaves such sites out before
+    # scraping; this guards other callers.)
+    if site and not site.target_repo and not git_repo_url:
+        print(
+            f"❌ Not deploying: site '{site.key}' has no target_repo "
+            "(set one in its config or pass --git-repo)"
+        )
+        return False
+
     try:
         # Determine target repo
         repo_url = git_repo_url
@@ -280,7 +370,9 @@ async def deploy_to_web(
 
         error_messages = [error.to_user_message() for error in errors or []]
         error_messages = list(dict.fromkeys(error_messages))
-        web_data = await generate_web_data(events, error_messages, site)
+        web_data = await generate_web_data(
+            events, error_messages, site, [error.venue.key for error in errors or []]
+        )
 
         print(f"✅ Generated web data: {len(events)} events")
         print(f"📍 Target repository: {repository_url}")
@@ -316,7 +408,9 @@ def _write_calendar_file(target_dir: Path, web_data: dict) -> bool:
         ics_bytes = build_ics(web_data)
         with open(target_dir / "events.ics", "wb") as f:
             f.write(ics_bytes)
-        print(f"📅 Generated events.ics with {web_data.get('total_events', 0)} events")
+        # Count what the feed holds: listings (beers on tap) are left out.
+        count = ics_bytes.count(b"BEGIN:VEVENT")
+        print(f"📅 Generated events.ics with {count} event{'' if count == 1 else 's'}")
         return True
     except Exception as e:
         logger.warning("Calendar feed generation failed: %s", e, exc_info=True)
@@ -347,6 +441,112 @@ def _resolve_template_dir(template_dir_name: str) -> Path:
     return multi if multi.exists() else cwd / "public_template"
 
 
+# Template files that may carry {{name}} placeholders.
+_PLACEHOLDER_SUFFIXES = {".html", ".js", ".xml", ".txt"}
+_PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+# A block kept only for sites that set the named value: a {{#name}} line, the
+# block, and a {{/name}} line. The marker lines themselves never reach output.
+_SECTION = re.compile(
+    r"^[ \t]*\{\{#(\w+)\}\}[ \t]*\n(.*?)^[ \t]*\{\{/\1\}\}[ \t]*\n",
+    re.M | re.S,
+)
+_SECTION_MARKER = re.compile(r"\{\{[#/]\w*\}\}")
+# Values land in HTML text and attributes, XML, JSON, and JavaScript strings
+# without escaping, so anything that is markup or a delimiter in one of those
+# is refused rather than escaped four different ways.
+_PLACEHOLDER_UNSAFE = re.compile(r"[<>&\"'`\\{}\r\n]")
+
+
+def _placeholder_values(web_data: dict) -> Dict[str, str]:
+    """Values for a template's {{name}} placeholders, or {} when the site has none.
+
+    Only a site that sets ``template_vars`` gets substitution, so templates of
+    other sites are copied byte for byte. ``site_name``, ``public_url``, and
+    ``domain`` (the host name in ``public_url``, such as ``seattlefreshies.com``)
+    come from the site itself and cannot be overridden.
+    """
+    custom = web_data.get("template_vars") or {}
+    if not custom:
+        return {}
+    public_url = (web_data.get("public_url") or "").rstrip("/")
+    values = {
+        "site_name": web_data.get("site_name") or "",
+        "public_url": public_url,
+        "domain": urlsplit(public_url).hostname or "",
+    }
+    for name, value in custom.items():
+        if name in values:
+            raise ValueError(f"template_vars cannot override {name!r}")
+        if not isinstance(value, str):
+            raise ValueError(f"template_vars[{name!r}] must be a string")
+        values[name] = value
+    for name, value in values.items():
+        if _PLACEHOLDER_UNSAFE.search(value):
+            raise ValueError(
+                f"Template value {name!r} has a character that is not plain "
+                f"text: {value!r}"
+            )
+    return values
+
+
+def _render_placeholders(template_dir: Path, values: Dict[str, str]) -> Dict[Path, str]:
+    """Fill {{name}} placeholders in *template_dir*'s text files.
+
+    Returns the filled text by path relative to the template, for the files
+    that have placeholders. Raises ValueError for a placeholder with no value,
+    so a site is never published with a raw ``{{name}}`` showing. A block
+    between ``{{#name}}`` and ``{{/name}}`` lines is kept when the site sets
+    that value and dropped when it does not; a file left empty that way is a
+    page the site does not have, and the caller leaves it out.
+    """
+    rendered: Dict[Path, str] = {}
+    for path in sorted(template_dir.rglob("*")):
+        if not path.is_file() or path.suffix not in _PLACEHOLDER_SUFFIXES:
+            continue
+        text = path.read_bytes().decode("utf-8")
+        relative = path.relative_to(template_dir)
+
+        def fill(match: "re.Match[str]") -> str:
+            value = values.get(match.group(1))
+            if not value:
+                raise ValueError(
+                    f"No value for {match.group(0)} in template file {relative}"
+                )
+            return value
+
+        # Repeated, so a block inside a kept block is handled in its turn.
+        filled, previous = text, None
+        while filled != previous:
+            previous = filled
+            filled = _SECTION.sub(
+                lambda m: m.group(2) if values.get(m.group(1)) else "", filled
+            )
+        stray = _SECTION_MARKER.search(filled)
+        if stray:
+            raise ValueError(
+                f"Unmatched {stray.group(0)} in template file {relative}; section "
+                "markers go on their own lines, in pairs"
+            )
+        filled = _PLACEHOLDER.sub(fill, filled)
+        if filled != text:
+            rendered[relative] = filled
+    return rendered
+
+
+def _site_overlay_dir(template_dir: Path, web_data: dict) -> Optional[Path]:
+    """Directory of files that belong to one site of a shared template, if any.
+
+    ``public_templates/_overlays/<site key>/`` holds what cannot live in a
+    template several sites share (e.g. an Open Graph card with the site's
+    name on it). Keys that are not a plain slug never reach the filesystem.
+    """
+    site_key = web_data.get("site_key") or ""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", site_key):
+        return None
+    overlay = template_dir.parent / "_overlays" / site_key
+    return overlay if overlay.is_dir() else None
+
+
 def _write_site_output(target_dir: Path, template_dir: Path, web_data: dict) -> None:
     """Write a complete site (template + data.json + events.ics) into target_dir.
 
@@ -356,8 +556,22 @@ def _write_site_output(target_dir: Path, template_dir: Path, web_data: dict) -> 
     """
     import shutil
 
+    # Before anything is written, so a bad placeholder leaves target_dir alone.
+    values = _placeholder_values(web_data)
+    rendered = _render_placeholders(template_dir, values) if values else {}
+
     print(f"📋 Copying template files from {template_dir}...")
     shutil.copytree(template_dir, target_dir, dirs_exist_ok=True)
+    for relative, text in rendered.items():
+        if text.strip():
+            (target_dir / relative).write_bytes(text.encode("utf-8"))
+        else:
+            # A file that is one dropped {{#name}} block (a page this site
+            # does not have) is not published at all.
+            (target_dir / relative).unlink()
+    overlay = _site_overlay_dir(template_dir, web_data)
+    if overlay:
+        shutil.copytree(overlay, target_dir, dirs_exist_ok=True)
 
     with open(target_dir / "data.json", "w") as f:
         json.dump(web_data, f, indent=2)
@@ -612,7 +826,9 @@ async def preview_locally(
     try:
         error_messages = [error.to_user_message() for error in errors or []]
         error_messages = list(dict.fromkeys(error_messages))
-        web_data = await generate_web_data(events, error_messages, site)
+        web_data = await generate_web_data(
+            events, error_messages, site, [error.venue.key for error in errors or []]
+        )
 
         # Determine template directory
         if site:
@@ -644,6 +860,71 @@ async def preview_locally(
     except Exception as e:
         print(f"❌ Error during local preview generation: {e}")
         return False
+
+
+def _replace_tree(staging: Path, target: Path) -> None:
+    """Move every file under *staging* into *target*, one atomic rename each.
+
+    Files already in *target* that the site does not produce (a Search Console
+    verification file, .htaccess, certbot's .well-known/) are left alone.
+    """
+    for source in sorted(staging.rglob("*")):
+        if source.is_dir():
+            continue
+        destination = target / source.relative_to(staging)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(source, destination)
+
+
+async def publish_to_directory(
+    events: List[Event],
+    errors: Optional[List[ScrapingError]],
+    site: SiteConfig,
+    output_dir: Path,
+) -> bool:
+    """Write the site into *output_dir* (e.g. a web server's document root).
+
+    The site is built in a hidden staging directory inside *output_dir* (same
+    filesystem) and each file is then swapped in with ``os.replace``, so
+    visitors never see a half-written ``data.json``. When every venue failed,
+    nothing is written and the last good copy stays up.
+    """
+    import shutil
+    import tempfile
+
+    failed = {error.venue.key for error in errors or []}
+    if site.venues and failed >= {venue.key for venue in site.venues}:
+        print(f"⏭️  Not publishing: every venue failed; keeping {output_dir} as is")
+        return False
+
+    staging: Optional[Path] = None
+    try:
+        output_dir = output_dir.resolve()
+        if not output_dir.is_dir():
+            print(f"❌ Output directory does not exist: {output_dir}")
+            return False
+        template_dir = _resolve_template_dir(site.template)
+        if not template_dir.exists():
+            print(f"❌ Template directory not found: {template_dir}")
+            return False
+
+        error_messages = [error.to_user_message() for error in errors or []]
+        error_messages = list(dict.fromkeys(error_messages))
+        web_data = await generate_web_data(
+            events, error_messages, site, [error.venue.key for error in errors or []]
+        )
+
+        staging = Path(tempfile.mkdtemp(prefix=".atg-staging-", dir=output_dir))
+        _write_site_output(staging, template_dir, web_data)
+        _replace_tree(staging, output_dir)
+        print(f"✅ Published {len(events)} events to {output_dir}")
+        return True
+    except Exception as e:
+        print(f"❌ Error publishing to {output_dir}: {e}")
+        return False
+    finally:
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 async def scrape_site(site: SiteConfig) -> tuple:
@@ -692,6 +973,23 @@ async def async_main(args: argparse.Namespace) -> int:
             print("❌ Default site 'ballard-food-trucks' not found")
             return 1
 
+    if args.deploy and not getattr(args, "git_repo", None):
+        # Sites published some other way (e.g. --output-dir) have nowhere to
+        # deploy to. Scraping them anyway would cost minutes and let their
+        # venue failures set the exit code for the sites that do deploy.
+        skipped = [site.key for site in sites if not site.target_repo]
+        if skipped:
+            print(f"⏭️  No target_repo, not deployed: {', '.join(skipped)}")
+        sites = [site for site in sites if site.target_repo]
+        if not sites:
+            print("❌ Nothing to deploy: set target_repo or pass --git-repo")
+            return 1
+
+    output_dir = getattr(args, "output_dir", None)
+    if output_dir and len(sites) != 1:
+        print("❌ --output-dir publishes one site; choose it with --site")
+        return 1
+
     # Exit code contract (consumed by Cloud Run Jobs / Cloud Scheduler):
     #   1 = any site scraped nothing, or a requested deploy/preview failed
     #   2 = every site produced output but at least one venue failed
@@ -723,7 +1021,16 @@ async def async_main(args: argparse.Namespace) -> int:
             previewed = await preview_locally(events, errors, site=site)
             output_ok = output_ok and previewed
 
-        if (errors and not events) or not output_ok:
+        if output_dir:
+            published = await publish_to_directory(
+                events, errors, site, Path(output_dir)
+            )
+            output_ok = output_ok and published
+
+        # A tap-list site with nothing in season still publishes a page, and
+        # publish_to_directory fails by itself when every venue failed.
+        scraped_nothing = bool(errors) and not events and not output_dir
+        if scraped_nothing or not output_ok:
             any_failure = True
         elif errors:
             any_partial = True
@@ -770,6 +1077,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         "-p",
         action="store_true",
         help="Generate web files locally in public/ directory for preview",
+    )
+    parser.add_argument(
+        "--output-dir",
+        help=(
+            "Publish the site's files into this existing directory (e.g. a web "
+            "server document root), replacing each file atomically"
+        ),
     )
 
     args = parser.parse_args(argv)

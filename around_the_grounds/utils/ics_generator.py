@@ -114,6 +114,14 @@ def _build_description(web_event: Dict[str, Any]) -> Optional[str]:
     if web_event.get("extraction_method") == "vision":
         lines.append("Vendor name extracted by AI image analysis.")
 
+    # An event held somewhere other than the venue that listed it.
+    if web_event.get("place") and web_event.get("venue"):
+        lines.append(f"Listed by {web_event['venue']}.")
+
+    url = str(web_event.get("url") or "")
+    if url.startswith(("http://", "https://")):
+        lines.append(f"Details: {url}")
+
     return "\n".join(lines) if lines else None
 
 
@@ -138,7 +146,12 @@ def _build_vevent(
     cal_event.add("transp", "TRANSPARENT")
 
     title = str(web_event.get("title") or "Event")
-    venue = str(web_event.get("venue") or web_event.get("location") or "")
+    venue = str(
+        web_event.get("place")
+        or web_event.get("venue")
+        or web_event.get("location")
+        or ""
+    )
     cal_event.add("summary", title)
 
     start = _parse_iso(web_event.get("start_iso"))
@@ -268,6 +281,9 @@ def build_ics(web_data: Dict[str, Any]) -> bytes:
     # Events arrive already sorted by date/venue/time from the coordinator.
     uid_counts: Dict[str, int] = {}
     for web_event in web_data.get("events") or []:
+        # Listings (e.g. beers on tap) are available now, not scheduled.
+        if web_event.get("kind") == "listing":
+            continue
         uid = _event_uid(site_key, web_event)
         repeat = uid_counts.get(uid, 0)
         uid_counts[uid] = repeat + 1

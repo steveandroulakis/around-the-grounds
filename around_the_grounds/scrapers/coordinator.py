@@ -12,6 +12,12 @@ except ImportError:
 
 from ..models import Venue, Event
 from ..parsers import ParserRegistry
+from ..parsers.base import EmptyTapListError
+from ..utils.event_filter import filter_beer_events
+
+# A tap-list source that answered with no entries at all (see
+# EmptyTapListError); reported like a failure, worded differently.
+EMPTY_TAP_LIST = "Empty Tap List"
 
 
 class ScrapingError:
@@ -35,6 +41,8 @@ class ScrapingError:
 
     def to_user_message(self) -> str:
         """Create a user-facing summary of the scraping failure."""
+        if self.error_type == EMPTY_TAP_LIST:
+            return f"No beers found on the tap list for: {self.venue.name}"
         return f"Failed to fetch information for: {self.venue.name}"
 
 
@@ -63,11 +71,15 @@ class ScraperCoordinator:
         # Build venue order mapping from config list order so that events
         # within the same day are sorted by the venue's position in the
         # site config, matching the reference site's display order.
-        venue_order: Dict[str, int] = {
-            v.key: idx for idx, v in enumerate(venues)
-        }
+        venue_order: Dict[str, int] = {v.key: idx for idx, v in enumerate(venues)}
+        event_windows = self._event_windows(venues)
 
-        connector = aiohttp.TCPConnector(limit=self.max_concurrent)
+        # Waiting for a free connection counts toward a request's timeout, so a
+        # few hung sites would time out healthy venues queued behind them. Sites
+        # with many venues get a larger pool; the rest keep max_concurrent.
+        connector = aiohttp.TCPConnector(
+            limit=max(self.max_concurrent, len(venues) // 4)
+        )
         async with aiohttp.ClientSession(
             connector=connector,
             timeout=self.timeout,
@@ -106,8 +118,9 @@ class ScraperCoordinator:
                     self.errors.append(error_opt)
                 all_events.extend(events)
 
-        # Filter to next 7 days and sort by date, preserving venue config order
-        return self._filter_and_sort_events(all_events, venue_order)
+        # Filter to each venue's window (7 days unless configured) and sort by
+        # date, preserving venue config order
+        return self._filter_and_sort_events(all_events, venue_order, event_windows)
 
     async def scrape_one(
         self, venue: Venue, timezone: str = "America/Los_Angeles"
@@ -122,7 +135,9 @@ class ScraperCoordinator:
         ) as session:
             events, error = await self._scrape_venue(session, venue)
 
-        filtered_events = self._filter_and_sort_events(events)
+        filtered_events = self._filter_and_sort_events(
+            events, event_windows=self._event_windows([venue])
+        )
         self.errors = [error] if error else []
         return filtered_events, error
 
@@ -150,11 +165,23 @@ class ScraperCoordinator:
                 )
                 events = await parser.parse(session)
                 self.logger.info(f"Found {len(events)} events for {venue.name}")
+                found = len(events)
+                events = filter_beer_events(events, venue.parser_config)
+                if len(events) != found:
+                    self.logger.info(
+                        f"{venue.name}: {len(events)} of {found} events match "
+                        "event_filter"
+                    )
 
-                # Warn about events missing start_time unless venue opts out
+                # Warn about events missing start_time unless venue opts out.
+                # Listings (e.g. beers on tap) never have times.
                 config = venue.parser_config or {}
                 if not config.get("times_optional", False):
-                    no_time = [e for e in events if e.start_time is None]
+                    no_time = [
+                        e
+                        for e in events
+                        if e.start_time is None and e.kind != "listing"
+                    ]
                     if no_time:
                         self.logger.warning(
                             f"{len(no_time)}/{len(events)} events from "
@@ -199,6 +226,16 @@ class ScraperCoordinator:
                 )
                 await asyncio.sleep(wait_time)
 
+            except EmptyTapListError as e:
+                error = ScrapingError(
+                    venue=venue,
+                    error_type=EMPTY_TAP_LIST,
+                    message=str(e),
+                    details=str(e),
+                )
+                self.logger.error(f"Empty tap list: {e}")
+                return [], error
+
             except ValueError as e:
                 error = ScrapingError(
                     venue=venue,
@@ -230,10 +267,21 @@ class ScraperCoordinator:
 
         return [], None
 
+    @staticmethod
+    def _event_windows(venues: List[Venue]) -> Dict[str, int]:
+        """Per-venue upcoming-days windows from ``event_window_days``."""
+        windows: Dict[str, int] = {}
+        for venue in venues:
+            days = (venue.parser_config or {}).get("event_window_days")
+            if isinstance(days, int) and not isinstance(days, bool) and days > 0:
+                windows[venue.key] = days
+        return windows
+
     def _filter_and_sort_events(
         self,
         events: List[Event],
         venue_order: Optional[Dict[str, int]] = None,
+        event_windows: Optional[Dict[str, int]] = None,
     ) -> List[Event]:
         """
         Filter events to next 7 days and sort by (date, venue config order, start_time).
@@ -248,12 +296,14 @@ class ScraperCoordinator:
             site_tz = ZoneInfo("America/Los_Angeles")
 
         now = datetime.now(site_tz)
-        one_week_later = now + timedelta(days=7)
+        windows = event_windows or {}
+
+        def in_window(event: Event) -> bool:
+            last_day = now + timedelta(days=windows.get(event.venue_key, 7))
+            return now.date() <= event.date.date() <= last_day.date()
 
         filtered_events = [
-            event
-            for event in events
-            if now.date() <= event.date.date() <= one_week_later.date()
+            event for event in events if event.kind == "listing" or in_window(event)
         ]
 
         # Default venue_order: sort alphabetically by venue_key when no

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Around the Grounds is a multi-site event aggregator platform. Each site is defined by a JSON config file in `config/sites/` — no new parser code is needed unless the site uses an unsupported platform. This repo is jointly maintained: it produces the original ballardfoodtrucks.com (Vercel-backed, deploys to the `public/` subdir of a dedicated target repo) as well as jredding's Brooklyn music and children's-events sites (GitHub Pages–backed, deploy to the target repo root). Both setups coexist via per-site config.
+Around the Grounds is a multi-site event aggregator platform. Each site is defined by a JSON config file in `config/sites/` — no new parser code is needed unless the site uses an unsupported platform. This repo is jointly maintained: it produces the original ballardfoodtrucks.com (Vercel-backed, deploys to the `public/` subdir of a dedicated target repo) as well as jredding's Brooklyn music and children's-events sites (GitHub Pages–backed, deploy to the target repo root), and Hal's Seattle Freshies fresh-hop/festbier tap-list site (site key `seattle-freshies`, seattlefreshies.com; published with `--output-dir` from cron, no target repo). These setups coexist via per-site config.
 
 > **If you're merging the multi-site merge into an existing checkout**, read [MIGRATION.md](./MIGRATION.md) first. It covers per-maintainer migration notes, recommended post-pull hygiene, and the remaining latent follow-up work (per-site haiku prompts, per-site weather location, the `extraction_method` template shim, the `scrape_single_venue` timezone gap). The earlier follow-ups for unifying the Temporal deploy path and retiring `breweries.json` are now done.
 
@@ -21,7 +21,7 @@ Key features:
 - **Self-hosted Temporal worker** alternative scheduling path (Ballard production setup)
 - **Comprehensive error handling** with retry logic, isolation, and graceful degradation
 - **Temporal workflow integration** with cloud deployment support (local, Temporal Cloud, custom servers)
-- **Extensive test suite** with 674 tests covering unit, integration, vision analysis, haiku generation, weather, and error scenarios
+- **Extensive test suite** with 1904 tests covering unit, integration, vision analysis, haiku generation, weather, and error scenarios
 - **Modern Python tooling** with uv for dependency management and packaging
 
 ## Development Commands
@@ -40,6 +40,7 @@ uv run around-the-grounds --site childrens-events   # Run another site
 uv run around-the-grounds --site all                # Run all configured sites
 uv run around-the-grounds --config /path/to/config.json  # Use custom config (~60s)
 uv run around-the-grounds --preview    # Generate local preview files (~60s)
+uv run around-the-grounds --site seattle-freshies --output-dir /var/www/site  # Publish into a web root (atomic; keeps last good copy if every venue fails)
 uv run around-the-grounds --deploy     # Run and deploy to GitHub Pages (~90s total)
 
 # With AI features enabled (vision analysis + haiku generation)
@@ -143,7 +144,7 @@ See [SCHEDULES.md](./SCHEDULES.md)
 
 ### Testing
 ```bash
-# Full test suite (674 tests)
+# Full test suite (1904 tests)
 uv run python -m pytest                    # Run all tests
 uv run python -m pytest tests/unit/        # Unit tests only
 uv run python -m pytest tests/parsers/     # Parser-specific tests
@@ -181,7 +182,12 @@ around_the_grounds/
 │   ├── sites/                     # Per-site JSON configurations
 │   │   ├── ballard-food-trucks.json   # Ballard food trucks (9 venues, deploy_subdir="public")
 │   │   ├── park-slope-music.json      # Park Slope music venues (2 venues, deploy to repo root)
-│   │   └── childrens-events.json      # Brooklyn children's events (2 venues, deploy to repo root)
+│   │   ├── childrens-events.json      # Brooklyn children's events (2 venues, deploy to repo root)
+│   │   ├── seattle-freshies.json    # Seattle fresh-hop tap lists (81 listing venues; no
+│   │   │                              #   event sources; no target_repo → published with --output-dir)
+│   │   ├── portland-freshies.json   # Portland-metro tap lists (same template)
+│   │   └── yakima-freshies.json     # Central Washington tap lists: Yakima Valley, Tri-Cities,
+│   │                                  #   Leavenworth, Cashmere, and Wenatchee (same template)
 │   ├── loader.py                  # Site config loader (load_site_config, load_all_sites)
 │   ├── haiku_prompt.txt           # Weather-grounded haiku prompt template (Ballard-specific)
 │   └── settings.py                # Vision analysis and other settings
@@ -197,7 +203,26 @@ around_the_grounds/
 │   │   ├── wordpress.py           # WordPressParser (REST API)
 │   │   ├── html_selector.py       # HtmlSelectorParser (CSS selectors)
 │   │   ├── ajax.py                # AjaxParser (JSON API endpoints)
-│   │   └── json_ld.py             # JsonLdParser (schema.org JSON-LD)
+│   │   ├── json_ld.py             # JsonLdParser (schema.org JSON-LD)
+│   │   ├── listing_common.py      # Shared tap-list helpers (TapEntry, build_listings, ABV)
+│   │   ├── untappd_embed.py       # UntappdEmbedParser (business.untappd.com embed script)
+│   │   ├── untappd_venue.py       # UntappdVenueParser (untappd.com venue-page menus)
+│   │   ├── sheet_taplist.py       # SheetTaplistParser (public Google Sheet tab as CSV)
+│   │   ├── html_taplist.py        # HtmlTaplistParser + CraftpeakWot / DigitalPour / TapHunter presets
+│   │   ├── bevwerk.py             # BevwerkParser (Bevwerk public website-menu API)
+│   │   ├── canva.py               # CanvaParser (Canva design draft lists; browser User-Agent)
+│   │   ├── text_taplist.py        # TextTaplistParser (one beer per line, regex-picked)
+│   │   ├── pdf_taplist.py         # PdfTaplistParser (PDF menu text, found via a page link)
+│   │   ├── image_taplist.py       # ImageTaplistParser (menu images read by Claude vision;
+│   │   │                          #   cached by image hash; needs ANTHROPIC_API_KEY for new images)
+│   │   ├── airtable.py            # AirtableParser (shared Airtable interface page rows)
+│   │   ├── menu_tools.py          # MenuToolsParser (Menu Tools display JSON)
+│   │   ├── firestore_taplist.py   # FirestoreTaplistParser (public Firestore collection)
+│   │   ├── square_online.py       # SquareOnlineParser (Square Online ordering-site category)
+│   │   ├── tap_rows.py            # TapRowsParser (a bar's own live tap list, served as JSON rows)
+│   │   ├── pourwall.py            # PourwallParser (Pourwall digital-menu GraphQL API)
+│   │   ├── untappd_board.py       # UntappdBoardParser (Untappd display-board JSON)
+│   │   └── squarespace_events.py  # SquarespaceEventsParser (collection ?format=json)
 │   ├── stoup_ballard.py           # Stoup Brewing parser (venue-specific)
 │   ├── bale_breaker.py            # Bale Breaker parser (venue-specific)
 │   ├── obec_brewing.py            # Obec Brewing parser (venue-specific)
@@ -231,6 +256,9 @@ around_the_grounds/
 │   ├── vision_analyzer.py         # AI vision analysis for vendor identification
 │   ├── haiku_generator.py         # AI haiku generation (weather-grounded, claude-sonnet-4-6)
 │   ├── ics_generator.py           # RFC 5545 .ics calendar feed (deterministic output)
+│   ├── listing_matcher.py         # Seasonal-beer include/exclude matcher for tap-list entries
+│   ├── event_filter.py            # Opt-in filter keeping only a venue's beer events
+│   ├── host_throttle.py           # Per-host request spacing for shared upstream hosts
 │   ├── schedule_text.py           # Forgiving readers for hand-typed days, dates, hours, CLOSED
 │   └── weather.py                 # Open-Meteo weather fetch (free, no API key)
 └── main.py                        # CLI entry point with multi-site, deploy, preview
@@ -240,15 +268,52 @@ public_templates/                  # Per-site web interface templates
 │   └── index.html
 ├── music/                         # Park Slope music template
 │   └── index.html
-└── kids/                          # Brooklyn children's events template
-    └── index.html
+├── kids/                          # Brooklyn children's events template
+│   └── index.html
+└── fresh-hop/                     # Seattle Freshies: 6 pages sharing app.js + styles.css
+    │                              #   ({{site_name}}, {{public_url}}, {{domain}}, {{place}},
+    │                              #   {{area}}, and {{author_home}} are filled per site at write
+    │                              #   time, and {{#name}}…{{/name}} blocks are per-site; see
+    │                              #   template_vars)
+    ├── index.html                 #   fallback redirect to the in-season list (Apache
+    │                              #   302s / there; see deploy/digitalocean/*.conf)
+    ├── fresh-hops.html            #   fresh hops at breweries
+    ├── festbier.html              #   festbiers/Oktoberfests/Märzens at breweries
+    ├── pumpkin.html               #   pumpkin beers at breweries
+    ├── winter-beers.html          #   winter seasonals, holiday beers and ciders,
+    │                              #   barleywines, and barrel-aged/spiced stouts at breweries
+    ├── taprooms.html              #   all four, at bottle shops & taprooms ("Taprooms" tab;
+    │                              #   venue_type "taproom")
+    ├── events.html                #   upcoming beer events + calendar link
+    │                              #   (page, tab, and sitemap entry are left out of a site
+    │                              #   with no event sources, which today is every site;
+    │                              #   Seattle's former sources are kept in
+    │                              #   tests/fixtures/config/seattle_event_sources.json)
+    ├── app.js
+    ├── analytics.js               #   TelemetryDeck loader; app ID comes from a server-only
+    │                              #   analytics-config.js (deploy/digitalocean/*.example.js)
+    ├── styles.css
+    ├── sitemap.xml                #   static; lists the six pages under public_url
+    ├── robots.txt                 #   allows all, points at sitemap.xml
+    ├── favicon.svg                #   hop-cone icon
+    ├── favicon-32.png, apple-touch-icon.png, favicon.ico
+    │                              #   PNGs/ICO rendered by deploy/images/render.py
+    └── preferred-source-light.png, preferred-source-dark.png
+                                   #   Google's official "Add as a preferred source"
+                                   #   badges (English), linked above the tabs to
+                                   #   google.com/preferences/source?q={{domain}}
+
+public_templates/_overlays/        # Per-site files copied over a shared template
+└── <site key>/                    # seattle-freshies, portland-freshies, yakima-freshies
+    └── og-image.png               # Open Graph card (1200x630) with the site's name and
+                                   #   domain; rendered by deploy/images/render.py
 
 public/                            # Generated files (git-ignored)
 ├── data.json                      # Generated web data
 ├── events.ics                     # Subscribable calendar feed (all sites)
 └── index.html                     # Copied from the active template
 
-tests/                             # Comprehensive test suite (674 tests)
+tests/                             # Comprehensive test suite (1904 tests)
 ├── conftest.py                    # Shared test fixtures
 ├── fixtures/
 │   ├── csv/                       # CSV samples (channel_marker)
@@ -267,7 +332,7 @@ tests/                             # Comprehensive test suite (674 tests)
 - **Models**: Data classes for venues and events with validation
   - `Venue`: Represents a data source (renamed from `Brewery`), includes `source_type` for parser selection
   - `Event`: Represents a single event (renamed from `FoodTruckEvent`), includes `extraction_method`
-  - `SiteConfig`: Represents a deployable site with venues, template, timezone, target repo, and `deploy_subdir` (see Deployment Strategies below)
+  - `SiteConfig`: Represents a deployable site with venues, template, timezone, target repo, and `deploy_subdir` (see Deployment Strategies below). Optional `template_vars` turns on `{{name}}` placeholder substitution in the site's template (`main.py:_write_site_output`), so one template can serve several sites; sites without it are copied byte for byte. Files in `public_templates/_overlays/<site key>/` are copied on top of the template for that site. Optional `skipped_venues` names places whose beer menus cannot be read (blocked automated access, or a readable menu with no beers); it is published in `data.json` (without the reason) and shown on the fresh-hop list pages as "Unable to read beer menus:" with links
 - **Parsers**: Two-tier parser system — venue-specific parsers take precedence, then generic platform parsers
   - `BaseParser`: Abstract base with HTTP error handling, validation, and logging
   - **Generic parsers** (config-driven, no code needed for new sites):
@@ -275,6 +340,7 @@ tests/                             # Comprehensive test suite (674 tests)
     - `HtmlSelectorParser`: Extracts events via CSS selectors (`source_type: "html"`)
     - `AjaxParser`: Fetches from JSON API endpoints (`source_type: "ajax"`)
     - `JsonLdParser`: Extracts events from schema.org JSON-LD blocks (`source_type: "json-ld"`)
+    - **Tap-list ("listing") parsers** for sites that show what is available now rather than dated events: `untappd-embed`, `untappd-venue`, `sheet-taplist`, `html-taplist`, `craftpeak-wot`, `digitalpour`, `bevwerk`, `canva`, `text-taplist`, `pdf-taplist`, `image-taplist`, `airtable`, `taphunter`, `menu-tools`, `firestore-taplist`, `square-online`, `tap-rows`, `pourwall`, `untappd-board`. They keep entries accepted by `utils/listing_matcher.py` in one or more categories (`fresh-hop`, `festbier`, `pumpkin`, `winter`; extendable per venue) and emit `Event(kind="listing", category=...)`, which bypasses the coordinator's 7-day window, is excluded from `events.ics`, and carries `"kind"` in `data.json`/Temporal payloads only when non-default. Any event source can opt into `event_filter` (coordinator keeps only beer events: those matching the venue's listing categories, tagged with the category, plus festivals, releases, and other general beer events; `event_include` / `event_exclude` adjust it) and `event_window_days` (look further ahead than 7 days); both travel in `parser_config`, so the Temporal path honors them too. A tap-list source that yields no entries at all raises `EmptyTapListError` and is reported as a failed venue ("No beers found on the tap list for: …"; pages say "Couldn't check"), never as having nothing on; see ERROR-HANDLING.md. See [ADDING-VENUES.md](./ADDING-VENUES.md)
   - **Venue-specific parsers** (9 for Ballard food trucks): StoupBallard, BaleBreaker, Obec, UrbanFamily, WheeliePop, ChucksGreenwood, SalehsCorner, ChannelMarker, LuckyEnvelope
 - **Registry**: Two-tier lookup — by `venue.key` (specific) then by `venue.source_type` (generic)
 - **Scrapers**: Async coordinator with concurrent processing, retry logic, and error isolation
@@ -284,8 +350,8 @@ tests/                             # Comprehensive test suite (674 tests)
 - **Calendar Feed**: `utils/ics_generator.py:build_ics(web_data)` renders the same `web_data` dict the templates consume into an RFC 5545 feed at `events.ics`. It reads `web_data` rather than `List[Event]` because the Temporal `deploy_to_git` activity only receives the dict. Times are emitted in UTC (no VTIMEZONE needed); events with no published hours become all-day entries; UIDs are derived (sha1 of site/venue/date/title) since `Event` has no ID; a second event with the same identity (split hours) gets its own UID. **`DTSTAMP` is intentionally derived from the event, not `datetime.now()`** — a "now" value would make the file differ on every run and defeat the no-op deploy short-circuit
 - **Web Interface**: Per-site templates in `public_templates/<template>/` deployed to the site's configured host (GitHub Pages or Vercel-via-GitHub)
 - **Web Deployment**: Two git strategies selected by `SiteConfig.deploy_subdir` — see Deployment Strategies below. `deploy_subdir` is validated before authentication (relative, no parent traversal, never `.git`), re-checked against the resolved clone path so a committed symlink cannot redirect writes, and staged with a literal pathspec. Preview and deploy share `_write_site_output` so both emit identical files
-- **Scheduling**: Google Cloud Run Jobs with Cloud Scheduler (jredding's sites) OR a self-hosted Temporal worker (Ballard site). Both paths read the same `SiteConfig` and call the same `main.py:_deploy_with_github_auth` for git operations
-- **Tests**: 674 tests covering all scenarios including generic parsers, error handling, vision analysis, haiku generation, weather fetching, multi-site deploy configuration, the Temporal `load_site` / `generate_web_data` / `deploy_to_git` activity contracts, end-to-end `FoodTruckWorkflow` runs against a real local Temporal server (venue isolation, cancellation, replay of recorded histories in `tests/fixtures/temporal/`), real-Git deployment into temporary bare repositories, and a Playwright browser check of all three templates (`tests/browser/check_templates.mjs`, skipped when Node + Playwright are unavailable)
+- **Scheduling**: Google Cloud Run Jobs with Cloud Scheduler (jredding's sites) OR a self-hosted Temporal worker (Ballard site) OR cron + `--output-dir` on a web host (Seattle Freshies; see `deploy/digitalocean/`). Both paths read the same `SiteConfig` and call the same `main.py:_deploy_with_github_auth` for git operations
+- **Tests**: 1904 tests covering all scenarios including generic parsers, error handling, vision analysis, haiku generation, weather fetching, multi-site deploy configuration, the Temporal `load_site` / `generate_web_data` / `deploy_to_git` activity contracts, end-to-end `FoodTruckWorkflow` runs against a real local Temporal server (venue isolation, cancellation, replay of recorded histories in `tests/fixtures/temporal/`), real-Git deployment into temporary bare repositories, and Playwright browser checks of the three event templates (`tests/browser/check_templates.mjs`) and of each Freshies site as published (`tests/browser/check_fresh_hop.mjs`: hostile data, tabs, search, the preferred-source badge in light and dark, phone widths), skipped when Node + Playwright are unavailable
 
 ## Deployment Strategies
 
@@ -296,6 +362,8 @@ tests/                             # Comprehensive test suite (674 tests)
 | `""` (default, omitted) | **Root mode** | `git init` fresh → copy template to repo root → `git add .` → **force-push** `HEAD:main` | Target repo is dedicated to this site and served from root by GitHub Pages. Used by `park-slope-music`, `childrens-events`. Rewrites history on every deploy. |
 | `"public"` (or any non-empty string) | **Subdir mode** | `git clone` target → copy template into `repo/<subdir>/` → `git add <subdir>/` → no-op short-circuit → normal `push` `HEAD:main` | Target repo has files at root that must be preserved (e.g. a Vercel project whose build output is scoped to `public/`). Used by `ballard-food-trucks`. Preserves history. |
 
+**No `target_repo` → not deployable:** `deploy_to_web` refuses a site without `target_repo` (unless `--git-repo` is passed), and `--site all --deploy` leaves it out before scraping, rather than falling back to `GIT_REPOSITORY_URL` / `DEFAULT_GIT_REPOSITORY` (Steve's Ballard repo), since a root-mode deploy would force-push over it.
+
 **Ballard-specific:** `config/sites/ballard-food-trucks.json` has `deploy_subdir: "public"` and `target_repo: "https://github.com/steveandroulakis/ballard-food-trucks.git"`. A Vercel project watches that repo's `public/` folder and redeploys on every push. The merge must preserve this behavior — changing `deploy_subdir` to `""` would destroy the target repo's structure on first deploy.
 
 ### Core Dependencies
@@ -304,6 +372,7 @@ tests/                             # Comprehensive test suite (674 tests)
 - `aiohttp` - Async HTTP client for web scraping with timeout handling
 - `beautifulsoup4` - HTML parsing with error tolerance
 - `lxml` - Fast XML/HTML parser backend
+- `pypdf` - Text extraction from PDF tap-list menus
 - `requests` - HTTP library (legacy support)
 - `anthropic` - Claude API for AI-powered image analysis and haiku generation
 - `temporalio` - Temporal Python SDK for workflow orchestration
@@ -357,7 +426,7 @@ See [ERROR-HANDLING.md](./ERROR-HANDLING.md) for the complete error handling str
 
 ## Testing Strategy
 
-The project includes a comprehensive test suite with 674 tests covering unit, integration, generic parsers, vision analysis, haiku generation, weather fetching, and error scenarios.
+The project includes a comprehensive test suite with 1904 tests covering unit, integration, generic parsers, vision analysis, haiku generation, weather fetching, and error scenarios.
 
 See [TESTING.md](./TESTING.md) for the complete testing strategy and guide.
 

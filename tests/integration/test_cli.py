@@ -14,6 +14,7 @@ import pytest
 from around_the_grounds.main import (
     _deploy_to_local_dir,
     _deploy_with_github_auth,
+    deploy_to_web,
     format_events_output,
     main,
     preview_locally,
@@ -492,7 +493,12 @@ class TestExitCodes:
     @staticmethod
     def _site(key: str) -> SiteConfig:
         return SiteConfig(
-            key=key, name=key, template="music", timezone="America/New_York", venues=[]
+            key=key,
+            name=key,
+            template="music",
+            timezone="America/New_York",
+            venues=[],
+            target_repo=f"https://github.com/x/{key}.git",
         )
 
     @staticmethod
@@ -553,10 +559,105 @@ class TestExitCodes:
         # The failed site has nothing to publish; the healthy one still deploys.
         assert self.deploy_calls == 1
 
+    def test_all_sites_deploy_leaves_out_sites_with_no_target(
+        self, capsys: Any
+    ) -> None:
+        """Their venue failures must not change the exit code of the others."""
+        deployable = self._site("deployable")
+        elsewhere = self._site("published-elsewhere")
+        elsewhere.target_repo = ""
+        scrape = AsyncMock(return_value=(self._events(), []))
+        with patch(
+            "around_the_grounds.main.load_all_sites",
+            return_value=[deployable, elsewhere],
+        ), patch("around_the_grounds.main.scrape_site", scrape), patch(
+            "around_the_grounds.main.deploy_to_web", AsyncMock(return_value=True)
+        ) as mock_deploy:
+            code = main(["--site", "all", "--deploy"])
+
+        assert code == 0
+        assert [call.args[0].key for call in scrape.await_args_list] == ["deployable"]
+        assert mock_deploy.await_count == 1
+        assert "not deployed: published-elsewhere" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        "argv,code,scraped",
+        [
+            (["--deploy"], 1, 0),  # refused before scraping, in season or not
+            (["--deploy", "--git-repo", "https://github.com/x/y.git"], 0, 1),
+            ([], 0, 1),
+        ],
+    )
+    def test_single_site_with_no_target(
+        self, argv: List[str], code: int, scraped: int
+    ) -> None:
+        site = self._site("published-elsewhere")
+        site.target_repo = ""
+        scrape = AsyncMock(return_value=([], []))
+        with patch(
+            "around_the_grounds.main.load_site_config", return_value=site
+        ), patch("around_the_grounds.main.scrape_site", scrape):
+            assert main(["--site", site.key, *argv]) == code
+        assert scrape.await_count == scraped
+
     def test_deploy_skipped_when_no_events_and_no_errors(self, capsys: Any) -> None:
         assert self._run(["--deploy"], [([], [])]) == 0
         assert self.deploy_calls == 0
         assert "Skipping deploy" in capsys.readouterr().out
+
+
+class TestDeployTargetGuard:
+    """A site without target_repo must never deploy to the fallback repo."""
+
+    @staticmethod
+    def _site(target_repo: str = "") -> SiteConfig:
+        return SiteConfig(
+            key="preview-only",
+            name="Preview Only",
+            template="music",
+            timezone="America/Los_Angeles",
+            venues=[],
+            target_repo=target_repo,
+        )
+
+    @staticmethod
+    def _events() -> List[Event]:
+        d = datetime.now() + timedelta(days=1)
+        return [Event(venue_key="v", venue_name="V", title="T", date=d)]
+
+    def test_site_without_target_repo_is_refused(self, capsys: Any) -> None:
+        with patch.dict(
+            os.environ, {"GIT_REPOSITORY_URL": "https://github.com/x/other.git"}
+        ), patch("around_the_grounds.main._deploy_with_github_auth") as mock_deploy:
+            ok = asyncio.run(deploy_to_web(self._events(), site=self._site()))
+
+        assert ok is False
+        mock_deploy.assert_not_called()
+        assert "has no target_repo" in capsys.readouterr().out
+
+    def test_explicit_git_repo_still_deploys(self) -> None:
+        with patch(
+            "around_the_grounds.main._deploy_with_github_auth", return_value=True
+        ) as mock_deploy:
+            ok = asyncio.run(
+                deploy_to_web(
+                    self._events(),
+                    git_repo_url="https://github.com/x/fresh.git",
+                    site=self._site(),
+                )
+            )
+
+        assert ok is True
+        assert mock_deploy.call_args.args[1] == "https://github.com/x/fresh.git"
+
+    def test_site_with_target_repo_deploys_there(self) -> None:
+        site = self._site("https://github.com/x/fresh.git")
+        with patch(
+            "around_the_grounds.main._deploy_with_github_auth", return_value=True
+        ) as mock_deploy:
+            asyncio.run(deploy_to_web(self._events(), site=site))
+
+        assert mock_deploy.call_args.args[1] == "https://github.com/x/fresh.git"
 
 
 class TestDeploySubdirGuard:

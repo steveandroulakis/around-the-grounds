@@ -255,6 +255,31 @@ class TestScraperCoordinator:
             assert coordinator.get_errors() == [error]
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("venue_count,expected", [(9, 5), (81, 20)])
+    async def test_connection_pool_grows_only_for_large_sites(
+        self, venue_count: int, expected: int
+    ) -> None:
+        venues = [
+            Venue(key=f"v{i}", name=f"V{i}", url="https://example.com")
+            for i in range(venue_count)
+        ]
+        coordinator = ScraperCoordinator(max_concurrent=5)
+        with patch.object(
+            coordinator, "_scrape_venue", AsyncMock(return_value=([], None))
+        ), patch(
+            "around_the_grounds.scrapers.coordinator.aiohttp.ClientSession"
+        ) as mock_session, patch(
+            "around_the_grounds.scrapers.coordinator.aiohttp.TCPConnector"
+        ) as mock_connector:
+            session_cm = AsyncMock()
+            session_cm.__aexit__.return_value = False
+            mock_session.return_value = session_cm
+
+            await coordinator.scrape_all(venues)
+
+        mock_connector.assert_called_once_with(limit=expected)
+
+    @pytest.mark.asyncio
     async def test_scrape_all_empty_brewery_list(
         self, coordinator: ScraperCoordinator
     ) -> None:

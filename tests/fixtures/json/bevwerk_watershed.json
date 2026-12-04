@@ -1,0 +1,536 @@
+{
+ "taplist_by_pk": {
+  "id": "3670c864-6020-4ec6-9088-53bd97020edd",
+  "title": "Taplist",
+  "location": {
+   "location_company": {
+    "company_menu_categories": [
+     {
+      "id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "title": "Draft Beer",
+      "is_up_next": false
+     },
+     {
+      "id": "cef06ec4-b507-473a-96af-72a9fe954089",
+      "title": "Draft Cider",
+      "is_up_next": false
+     },
+     {
+      "id": "e121b79a-304e-47fa-9656-1b0643b0dfa3",
+      "title": "Draft Seltzer",
+      "is_up_next": false
+     },
+     {
+      "id": "ba5ce259-ac5a-43ec-b65f-d01ca3bf63d9",
+      "title": "Draft Rootbeer",
+      "is_up_next": false
+     },
+     {
+      "id": "5aea31b7-6e6c-4b04-8e7f-26625e8efd8a",
+      "title": "Draft Wine",
+      "is_up_next": false
+     },
+     {
+      "id": "cbe70c9b-8992-4fbd-9f55-6d2eb3b6372a",
+      "title": "Draft Ginger Beer",
+      "is_up_next": false
+     },
+     {
+      "id": "8d695639-132e-4631-b50e-a865b93a4aeb",
+      "title": "Draft Mead",
+      "is_up_next": false
+     },
+     {
+      "id": "d01cd0e3-ad3f-44f6-a987-78d8a1875f6a",
+      "title": "Draft Kombucha",
+      "is_up_next": false
+     },
+     {
+      "id": "f32b5842-31ee-4c7b-b299-fc59e05ee569",
+      "title": "Specialty Cans",
+      "is_up_next": false
+     },
+     {
+      "id": "44eac7fb-2a33-4ce8-aef5-b444b3f39143",
+      "title": "Up Next",
+      "is_up_next": true
+     },
+     {
+      "id": "b55ad33b-f549-44c7-bce8-7637589711df",
+      "title": "Uncategorized",
+      "is_up_next": false
+     },
+     {
+      "id": "4f5f0e72-abf0-43a2-85c2-e31d4c41a467",
+      "title": "Flights",
+      "is_up_next": false
+     }
+    ]
+   }
+  },
+  "taps": [
+   {
+    "index": 1,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Helles Lager",
+       "display_name": "",
+       "description": "Made with a single varietal German pale barley, carefully mashed to for its full expression and coupled with a blend of our favorite low-alpha hops from the Hallertau region, Gold Dot Lager is extensively cold-conditioned for roundness and maturity.",
+       "abv": "4.9",
+       "style": null,
+       "producer": {
+        "title": "Gold Dot",
+        "display_name": ""
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 2,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "The Archer Réserve Wild Ale '26",
+       "display_name": "",
+       "description": "A Spontaneous Wild Ale with Pinot Noir Grapes, Aged in Oak Barrels for Four Years.",
+       "abv": "8",
+       "style": null,
+       "producer": {
+        "title": "de Garde Brewing Co.",
+        "display_name": "de Garde"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 3,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "PMW Vibes Passion Mango Watermelon Sour Ale",
+       "display_name": "",
+       "description": "Sour rye ale finished on Passionfruit, Mango, and Watermelon juice and purees. A snappy little beer offering tropical vibes perfect for the PNW.",
+       "abv": "5",
+       "style": null,
+       "producer": {
+        "title": "Sig Brewing Company",
+        "display_name": "Sig"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 4,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Zip Zinger Extra Fresh Hoppy Table Beer",
+       "display_name": "",
+       "description": "This version of Zip Zinger is our extra fresh hoppy table beer brewed with a blend of pilsner malts as well as Washington spelt and unmalted wheat. It was hopped with Chinook CGX NUVO and Wai-iti in the kettle then fermented cool with our house Belgian ale strain. This zippy little beer was then dry hopped with more Wai-iti and cold infused with fresh Thora hops from CLS Farms. We get notes of melon and peach with subtle wheatiness on this fresh hop version of our Belgian table beer.",
+       "abv": "2.8",
+       "style": null,
+       "producer": {
+        "title": "Bizarre Brewing",
+        "display_name": "Bizarre"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 5,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Cult Of Wenceslas Holiday Pilsner",
+       "display_name": "",
+       "description": "Arguably our most \"special\" Pilsner we make all year: brewed with a triple decoction mash and hopped with 100% Saaz hops, it's full bodied and richly malty with a solid bitterness and a spicy, floral hop aroma.",
+       "abv": "5",
+       "style": null,
+       "producer": {
+        "title": "Otherlands",
+        "display_name": null
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 6,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "¡Bien Jugosa! Fresh Hop Juicy Pale Ale",
+       "display_name": "",
+       "description": "¡Bien Jugosa! (Very Juicy!) is a pale ale that joins the rest of our fresh hop seasonal lineup featuring PNW grown hops. Brewed with fresh Krush hops from Carpenter Ranches and conditioned on fresh El Dorado from CLS Farms, ¡Bien Jugosa! is bursting with vibrant tropical and ripe citrus flavors and aromas. Life is chaotic, why not make it better with an extra juicy cold beer that's larger than life? ¡Salud!",
+       "abv": "5",
+       "style": null,
+       "producer": {
+        "title": "El Sueñito Brewing",
+        "display_name": "El Sueñito"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 7,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Staggers & Jags Cold IPA",
+       "display_name": "",
+       "description": "We originated the Cold IPA and still feels like it's the most west coast ipa ever. You deserve a completely dry, bitter and intensely hoppy IPA with a super clean finish.",
+       "abv": "6.6",
+       "style": null,
+       "producer": {
+        "title": "Gold Dot",
+        "display_name": ""
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 8,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Citra Shred Fresh Hop West Coast IPA",
+       "display_name": "",
+       "description": "Brewed with whole cone Citra hops straight from Carpenter Ranches.",
+       "abv": "7.5",
+       "style": null,
+       "producer": {
+        "title": "Lumberbeard Brewing",
+        "display_name": "Lumberbeard"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 9,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Self Expression Hazy IPA",
+       "display_name": "",
+       "description": "Double dry hopped IPA with Citra, NZ Cascade, and Waimea.",
+       "abv": "7.1",
+       "style": null,
+       "producer": {
+        "title": "Fast Fashion",
+        "display_name": "Fast Fashion"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 10,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Littles Hazy IPA",
+       "display_name": "",
+       "description": "This hazy IPA bursts with juicy notes of ripe mango, pineapple, and orange citrus, backed by a soft, pillowy body and smooth, refreshing finish. Hazy, juicy, and packed with flavor from the first sip to the last drop it will leave you wanting juuuuust a little more... Malts: 2-Row, Pilsner & a little Oats. Hops: Citra, Idaho 7, Krush.",
+       "abv": "7",
+       "style": null,
+       "producer": {
+        "title": "Larrabee Lager Company",
+        "display_name": "Larrabee"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 11,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Fractal Sunset Double IPA",
+       "display_name": "",
+       "description": "Fractal Sunset shows us exactly why Citra and Mosaic have become the banger hops we’ve all grown to love. This big double IPA was hit hard with Citra, Cryo Mosaic, Cryo Simcoe, and newcomer Nectaron—leaving an aftermath of overripe mango, pineapple, and tropical fruit flavors in its wake.",
+       "abv": "8.9",
+       "style": null,
+       "producer": {
+        "title": "Ladd & Lass Brewing",
+        "display_name": "Ladd & Lass"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 12,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Happy Happy Joy Joy Festive IPA",
+       "display_name": "",
+       "description": "This festive IPA blends rich Pune and orange marmalade notes with a touch of malt sweetness from Chinook, Centennial and Simcoe hops. We’re bringing a classic dank, ren-sinous character, while a crisp, dry finish bright, balanced and stimpy.",
+       "abv": "7.5",
+       "style": null,
+       "producer": {
+        "title": "Little Beast Brewing",
+        "display_name": "Little Beast"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 13,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Conjurer Vienna Lager",
+       "display_name": "",
+       "description": "Brewed for the colder months. Fresh toasted bread, caramelized sugar, and honeysuckle.",
+       "abv": "5.3",
+       "style": null,
+       "producer": {
+        "title": "Structures Brewing",
+        "display_name": "Structures"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 14,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Night Mayor 12° Czech Dark Lager",
+       "display_name": "",
+       "description": "Brewed with a decoction mash and krausened for natural carbonation. Rich and malty with a smooth body and just a hint of roast.",
+       "abv": "4.8",
+       "style": null,
+       "producer": {
+        "title": "Otherlands",
+        "display_name": null
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 15,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Slasher Fresh Hop Cascadian Dark Ale",
+       "display_name": "",
+       "description": "A fresh hop (and doubled-up) version of our CDA, brewed with whole-cone Simcoe wet hops on the hot side and dry-hopped with whole-cone Mosaic wet hops on the cold side. As above, both hops were picked fresh in the middle of their optimal harvest window at Carpenter Ranches and used here at MIRAGE same-day.\n\nI dialed this batch of Slasher (our second iteration) to 8.2% ABV, and it's the beer I'm most excited to share this season. That said: CDA is not for everyone. 8.2% ABV",
+       "abv": "8.2",
+       "style": null,
+       "producer": {
+        "title": "Mirage Beer Co.",
+        "display_name": "Mirage"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 16,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Anniversary Ale: Year 6 Barrel Aged Barleywine '26",
+       "display_name": "",
+       "description": "World class blended barleywine with multiple years of barrel aged versions blended together to make a complex and delicious final version.",
+       "abv": "16.5",
+       "style": null,
+       "producer": {
+        "title": "Lumberbeard Brewing",
+        "display_name": "Lumberbeard"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 17,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Odder Things Imperial Stout",
+       "display_name": "",
+       "description": "Luscious, dark, and mysterious—just like the Upside Down. This rich stout was aged on waffles, vanilla, maple syrup, and cocoa nibs, creating a decadent blend of breakfast sweetness and roasty depth. A tribute to the final chapter of Stranger Things, it’s a beer worthy of Eleven herself.",
+       "abv": "11",
+       "style": null,
+       "producer": {
+        "title": "Odd Otter Brewing Company",
+        "display_name": "Odd Otter"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 18,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "f7a2da35-3a25-4b64-b307-4fc636adf915",
+      "menu_category": {
+       "title": "Draft Beer"
+      },
+      "product": {
+       "title": "Nitro Chocolate Orange Milk Stout",
+       "display_name": "",
+       "description": "Super smooth with nostalgic flavors of chocolate-covered oranges. Indulge in a decadent stout where citrus zest meets rich chocolate in perfect balance. Brewed with real orange, cocoa, and vanilla, Nitro Chocolate Orange delivers a velvety smooth sip reminiscent of chocolate-covered oranges. It’s a nostalgic treat wrapped in creamy nitro goodness.",
+       "abv": "6",
+       "style": null,
+       "producer": {
+        "title": "Left Hand Brewing",
+        "display_name": "Left Hand"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 19,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "cef06ec4-b507-473a-96af-72a9fe954089",
+      "menu_category": {
+       "title": "Draft Cider"
+      },
+      "product": {
+       "title": "THC #70 No Evidence Of AI Involvement",
+       "display_name": "",
+       "description": "Spicy & tannic with flavors of honeysuckle & vanilla, sweetened with a bit of fresh juice.",
+       "abv": "5.6",
+       "style": null,
+       "producer": {
+        "title": "Alpenfire Cider",
+        "display_name": "Alpenfire Cider"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 20,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "cef06ec4-b507-473a-96af-72a9fe954089",
+      "menu_category": {
+       "title": "Draft Cider"
+      },
+      "product": {
+       "title": "Morning Glory Spiced Chai",
+       "display_name": "",
+       "description": "Warm up with our Chai cider, brewed with a bold blend from Morning Glory Chai. Steeped with freshly ground spices like cinnamon, ginger, and cloves, this full-bodied cider pulses with festive flavors. Perfect for cold nights or cozying up by the fire, it's a comforting sip of spice in every glass.",
+       "abv": "6",
+       "style": null,
+       "producer": {
+        "title": "Channel Marker Cider",
+        "display_name": "Channel Marker Cider"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 21,
+    "on_tap_item": {
+     "inventory_type": {
+      "menu_category_id": "d01cd0e3-ad3f-44f6-a987-78d8a1875f6a",
+      "menu_category": {
+       "title": "Draft Kombucha"
+      },
+      "product": {
+       "title": "Pineapple Hopside Down Fresh Hop Jun Kombucha",
+       "display_name": "",
+       "description": "Produced and served exclusively at Watershed Pub! After a primary fermentation with Balibetov organic yerba mate from Argentina and local, raw Novo Bees blackberry blossom and wildflower honeys, we added fresh Cashmere hops from CLS Farms in Yakima, fresh pineapple and more Novo Bees honeys for secondary fermentation. You're invited to get hopped up and settle down with this sweet little sipper!\n\nJun kombucha is a honey based kombucha in which the scoby (a symbiotic culture of bacteria and yeast) feeds on honey instead of sugar. It's a quicker fermentation, slightly different flavor and more bubbly. Once kegged we allow it to condition for a couple days in the cellar to build up the natural carbonation that gives Jun its characteristic effervescence. They call Jun kombucha the champagne of kombucha!\n\nWe're proud to use natural honey from Novo Bees in Auburn, WA. Novo Bees are 3rd generation beekeepers offering pollinating services, selling bees and producing honey. This batch of honey we used came from Enumclaw, in the foothills of the Cascade mountains. It's unprocessed and unfiltered wildflower honey containing natural pollen and vitamins.",
+       "abv": "0.5",
+       "style": null,
+       "producer": {
+        "title": "Boocha Love Kombucha",
+        "display_name": "Boocha Love"
+       }
+      }
+     }
+    }
+   }
+  ]
+ }
+}

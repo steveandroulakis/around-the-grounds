@@ -1,0 +1,320 @@
+{
+  "key": "yakima-freshies",
+  "name": "Yakima Freshies",
+  "template": "fresh-hop",
+  "timezone": "America/Los_Angeles",
+  "public_url": "https://yakimafreshies.com",
+  "template_vars": {
+    "place": "Central Washington",
+    "area": "Central Washington",
+    "author_home": "Seattle",
+    "sister_sites_yakima": "yes"
+  },
+  "generate_description": false,
+  "skipped_venues": [
+    {
+      "name": "Bron Yr Aur Brewing (Naches)",
+      "url": "https://bronyraurbrewing.com/",
+      "reason": "Its tap list is only in a Toast ordering page, and Toast answers with a Cloudflare challenge (403), with the honest or a browser User-Agent."
+    },
+    {
+      "name": "Cowiche Creek Brewing (Cowiche)",
+      "url": "https://www.cowichecreekbrewing.com/",
+      "reason": "Its tap list is only in a Toast ordering page, and Toast answers with a Cloudflare challenge (403), with the honest or a browser User-Agent."
+    },
+    {
+      "name": "Hop Capital Brewing (Yakima)",
+      "url": "https://www.hopcapitalbrewing.com/",
+      "reason": "Its Tap List link goes to a page that no longer exists (404), and its Menu page is food only."
+    },
+    {
+      "name": "HopTown Wood-Fired Pizza (Wapato)",
+      "url": "https://hoptownpizza.com/",
+      "type": "taproom",
+      "reason": "Its own site answers with a Cloudflare challenge (403)."
+    },
+    {
+      "name": "Iron Horse Brewery (Ellensburg)",
+      "url": "https://www.ironhorsebrewery.com/the-tap-room/",
+      "reason": "Its tap room page has no list, only a link to its untappd.com page, and untappd.com is blocked from the droplet (Cloudflare)."
+    },
+    {
+      "name": "Moonshot Brewing (Kennewick)",
+      "url": "https://moonshotbrewing.com/",
+      "reason": "Its site now redirects to a Square Online store (moonshotbrewing.square.site; checked 2026-12-02) whose Beer category is empty; the store has only merchandise, bottles, and a generic crowler item, no tap list. The old On Tap page is gone (404), and the earlier text-taplist config is in git history."
+    },
+    {
+      "name": "Snipes Mountain Brewing (Sunnyside)",
+      "url": "https://snipesmountain.com/",
+      "reason": "Its own site answers with a Cloudflare challenge (403)."
+    },
+    {
+      "name": "Valley Brewing (Yakima)",
+      "url": "https://www.valleybrewingco.com/",
+      "reason": "Its tap list is a Taplist.io menu, and Taplist.io answers the droplet with a Cloudflare challenge (403)."
+    },
+    {
+      "name": "Wenatchee Valley Brewing (Wenatchee)",
+      "url": "https://www.wenatcheevalleybrewing.com/tap-list",
+      "reason": "Its Tap List page is empty (no embed in the Wix page model), and its linked PDFs are wine, non-beer drinks, and food."
+    }
+  ],
+  "venues": [
+    {
+      "key": "fifth-line-taps",
+      "name": "5th Line Brewing (Yakima)",
+      "url": "https://5thlinebrewing.com/tap-list-2/",
+      "source_type": "pourwall",
+      "parser_config": {
+        "location_id": "613b681edda9c1000831588a"
+      }
+    },
+    {
+      "key": "atomic-ale-taps",
+      "name": "Atomic Ale Brewpub (Richland)",
+      "url": "https://atomicalebrewpub.com/tap-list",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "A GoDaddy menu: its regular beers, a 'Seasonal Tap List', then ciders and wines, one block per item with the name in an h4.",
+        "item": "[data-aid^=\"MENU_ITEM_\"]:not([data-aid^=\"MENU_ITEM_CONTAINER\"])",
+        "name": "h4",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "bale-breaker-yakima-taps",
+      "name": "Bale Breaker Brewing (Moxee)",
+      "url": "https://balebreaker.com/taproom/yakima/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 36383,
+        "theme_id": 141061
+      }
+    },
+    {
+      "key": "bushel-and-bee-taps",
+      "name": "Bushel & Bee Taproom (Leavenworth)",
+      "url": "https://www.bushelandbee.com/tap-list",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "One line per tap: 'Name and style, Brewery- 7% ABV', with the brewery's town on the next line.",
+        "line_pattern": "^(?P<name>.+?),\\s*(?P<brewery>[^,]+?)\\s*-?\\s*(?P<abv>\\d+(?:\\.\\d+)?\\s?%)\\s*ABV",
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "ice-harbor-marina-taps",
+      "name": "Ice Harbor Brewing (Clover Island)",
+      "url": "https://iceharbor.com/locations/marina-clover-island/tap-list/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".ihb-tap-item",
+        "name": "h3",
+        "style": "p",
+        "name_pattern": "^(?:NEW!+\\s*)?(?P<name>.+)$",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "ice-harbor-downtown-taps",
+      "name": "Ice Harbor Brewing (Downtown Kennewick)",
+      "url": "https://iceharbor.com/locations/brewery-pub-downtown-kennewick/tap-list/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".ihb-tap-item",
+        "name": "h3",
+        "style": "p",
+        "name_pattern": "^(?:NEW!+\\s*)?(?P<name>.+)$",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "icicle-taps",
+      "name": "Icicle Brewing (Leavenworth)",
+      "url": "https://iciclebrewing.com/visit/food-menu/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 7052,
+        "theme_id": 24482
+      }
+    },
+    {
+      "key": "kiln-taproom-taps",
+      "name": "The Kiln Taproom (Yakima)",
+      "url": "https://www.thekilntaproom.com/menu",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 33049,
+        "theme_id": 127725,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "mule-and-elk-taps",
+      "name": "Mule & Elk Brewing (Cle Elum)",
+      "url": "https://www.muleandelk.com/our-beers-and-food",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "One card per beer or cider: a style badge, the name in an h3, the ABV, and a description. A card with an 'Out' badge is not pouring and is skipped.",
+        "item": "div.rounded-2xl:has(> h3):not(:has(span.bg-muted:-soup-contains-own(\"Out\")))",
+        "name": "h3",
+        "style": "span.inline-block",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "munchen-haus-taps",
+      "name": "München Haus (Leavenworth)",
+      "url": "https://www.munchenhaus.com/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 24091,
+        "theme_id": 92034,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "public-house-yakima-east-taps",
+      "name": "Public House of Yakima (East)",
+      "url": "https://publichouseofyakima.com/locations/east/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".digitalpour-list .lineItem",
+        "name": ".beverageName",
+        "brewery": ".producerName",
+        "style": ".beverageStyle",
+        "abv": ".abv",
+        "venue_type": "taproom",
+        "note": "The page carries its DigitalPour list as plain HTML; each tap repeats empty hidden copies of its details, so the first of each is read."
+      }
+    },
+    {
+      "key": "public-house-yakima-west-taps",
+      "name": "Public House of Yakima (West)",
+      "url": "https://publichouseofyakima.com/locations/west/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".digitalpour-list .lineItem",
+        "name": ".beverageName",
+        "brewery": ".producerName",
+        "style": ".beverageStyle",
+        "abv": ".abv",
+        "venue_type": "taproom",
+        "note": "The page carries its DigitalPour list as plain HTML; each tap repeats empty hidden copies of its details, so the first of each is read."
+      }
+    },
+    {
+      "key": "saddle-rock-taps",
+      "name": "Saddle Rock Pub & Brewery (Wenatchee)",
+      "url": "https://www.saddlerockbrewery.com/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "The home page's TAP LIST block: names only, house beers and guests together.",
+        "item": "#block-52ae0b714c3961dcca9e .menu-item",
+        "name": ".menu-item-title"
+      }
+    },
+    {
+      "key": "sage-brewing-taps",
+      "name": "Sage Brewing (Pasco)",
+      "url": "https://sagebrewing.beer/ontap/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 28296,
+        "theme_id": 108754
+      }
+    },
+    {
+      "key": "shorthead-taps",
+      "name": "Shorthead Brewing (Tieton)",
+      "url": "https://www.shortheadbrewing.com/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 50040,
+        "theme_id": 175774
+      }
+    },
+    {
+      "key": "single-hill-yakima-taps",
+      "name": "Single Hill Brewing (Yakima)",
+      "url": "https://singlehillbrewing.com/menu/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "The taproom menu is a table: a row with the name and ABV, then a row describing the beer, style first in bold.",
+        "item": "table.ontap tr.beer-name",
+        "name": "td:first-child",
+        "abv": "td:nth-child(2)",
+        "detail_sibling": "tr.beer-description",
+        "style": "strong"
+      }
+    },
+    {
+      "key": "stein-leavenworth-taps",
+      "name": "Stein (Leavenworth)",
+      "url": "https://www.steinleavenworth.com/55-beers",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "note": "The menu has a cocktail section whose rows read \"Name - ingredient / ingredient\" (\"Old Saint Nick - dark rum / mint / lime / prosecco\"), plus a mulled wine; winter_exclude keeps them off the winter list.",
+        "location_id": 46058,
+        "theme_id": 171746,
+        "venue_type": "taproom",
+        "winter_exclude": [
+          "\\s[-–]\\s.*\\s/\\s",
+          "\\bmulled\\s+wine\\b",
+          "\\bgl[uü]h(?:wein)?\\b"
+        ]
+      }
+    },
+    {
+      "key": "varietal-taps",
+      "name": "Varietal Beer (Sunnyside)",
+      "url": "https://varietalbeer.com/taproom/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 38378,
+        "theme_id": 149033
+      }
+    },
+    {
+      "key": "whipsaw-taps",
+      "name": "Whipsaw Brewing (Ellensburg)",
+      "url": "https://www.whipsawbrewing.com/beer",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Squarespace page updated by hand, not in real time (last edited 2026-06-25 when added on 2026-11-11). Each beer is a text block: the name in bold, then 'ABV | IBU', then a description, all matched. Style headings ('Flagship Beers') are bold inside a span and are not items. Only the On Tap section is read; the Cans List below it is skipped.",
+        "item": "main .sqs-html-content:has(> p > strong)",
+        "name": "strong",
+        "match_whole_item": true,
+        "exclude_sections": [
+          "^Cans"
+        ]
+      }
+    },
+    {
+      "key": "white-bluffs-taps",
+      "name": "White Bluffs Brewing (Richland)",
+      "url": "https://whitebluffsbrewing.com/taplist",
+      "source_type": "taphunter",
+      "parser_config": {
+        "location_id": "5025724534226944",
+        "menu_id": "6676782004174848"
+      }
+    },
+    {
+      "key": "yonder-east-taps",
+      "name": "Yonder East (Cashmere)",
+      "url": "https://www.yondercider.com/yonder-east-menu",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Yonder Cider's Cashmere taproom: a Squarespace menu block with ciders, guest beers, slushies, and hot cider. Section titles are divs, not headings, so the non-alcoholic section is left out by the item selector rather than exclude_sections. Cider names are place names with the flavors in the description: Cashmere (cranberry, dark cherry, orange peel) is added to the winter list by name, anchored because Cashmere is also a hop variety, and the hot cider (\"Spice Apple\", \"Chai spice and vantage cider\") by its description.",
+        "item": ".menu-section:not(:has(.menu-section-title:-soup-contains(\"NON-ALCOHOLIC\"))) .menu-item",
+        "name": ".menu-item-title",
+        "match_whole_item": true,
+        "winter_include": [
+          "^cashmere$",
+          "\\bspiced?\\b.*\\bcider\\b"
+        ]
+      }
+    }
+  ]
+}

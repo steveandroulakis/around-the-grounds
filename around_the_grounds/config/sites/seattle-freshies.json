@@ -1,0 +1,1089 @@
+{
+  "key": "seattle-freshies",
+  "name": "Seattle Freshies",
+  "template": "fresh-hop",
+  "timezone": "America/Los_Angeles",
+  "public_url": "https://seattlefreshies.com",
+  "template_vars": {
+    "place": "Seattle",
+    "area": "Seattle area",
+    "author_home": "Ballard",
+    "sister_sites_seattle": "yes",
+    "ballard_food_trucks": "yes"
+  },
+  "generate_description": false,
+  "skipped_venues": [
+      {
+        "name": "Aslan Brewing (Fremont)",
+        "url": "https://www.aslanbrewing.com/seattle-fremont",
+        "reason": "Its drinks menu is a PDF whose text comes out jumbled (prices, wines, and beers run together), so its beers can't be picked out."
+      },
+      {
+        "name": "Aslan Brewing (Seward Park)",
+        "url": "https://www.aslanbrewing.com/seward-park",
+        "reason": "Its drinks menu is a PDF whose text comes out jumbled (prices, wines, and beers run together), so its beers can't be picked out."
+      },
+      {
+        "name": "Aslan Brewing (Tangletown)",
+        "url": "https://www.aslanbrewing.com/seattle-tangletown",
+        "reason": "Its drinks menu is a PDF whose text comes out jumbled (prices, wines, and beers run together), so its beers can't be picked out."
+      },
+      {
+        "name": "Bottleworks (Wallingford)",
+        "url": "https://www.bottleworks.com/",
+        "type": "taproom",
+        "reason": "Its own site answers with a Cloudflare challenge (403)."
+      },
+      {
+        "name": "Diamond Knot Brewing (Mukilteo)",
+        "url": "https://diamondknot.com/",
+        "reason": "Its tap lists are checkle.menu embeds behind a Vercel bot challenge (429)."
+      },
+      {
+        "name": "Dirty Bucket Brewing (Woodinville)",
+        "url": "https://dirtybucketbrewery.com/",
+        "reason": "Its site's tap-list widget is a frozen Wayback Machine copy, not a live list."
+      },
+      {
+        "name": "Elliott Bay Brewing",
+        "url": "https://elliottbaybrewing.com/",
+        "reason": "Its per-pub tap lists are only in Toast ordering pages, and Toast answers with a Cloudflare challenge (403)."
+      },
+      {
+        "name": "Figurehead Brewing",
+        "url": "https://www.figureheadbrewingcompany.com/menus?menu=beers",
+        "reason": "Its Current Tap List names two beers and then '10 more rotating Figurehead beers (see taplist)'."
+      },
+      {
+        "name": "Halcyon Brewing (Tukwila)",
+        "url": "https://www.halcyonbrewingco.com/beer-menu",
+        "reason": "Its tap list is an image, not text."
+      },
+      {
+        "name": "Moss Bay Hall (Kirkland)",
+        "url": "https://thehall.group/",
+        "type": "taproom",
+        "reason": "The group's own site (thehall.group) answers with a Cloudflare challenge (403), and its tap lists are on untappd.com venue pages, which are blocked from the droplet (Cloudflare)."
+      },
+      {
+        "name": "Ounces Taproom & Beer Garden (West Seattle)",
+        "url": "https://www.ounceswestseattle.com/taplist",
+        "type": "taproom",
+        "reason": "Its tap list is an image, not text."
+      },
+      {
+        "name": "Queen Anne Beerhall (Queen Anne)",
+        "url": "https://thehall.group/",
+        "type": "taproom",
+        "reason": "The group's own site (thehall.group) answers with a Cloudflare challenge (403), and its tap lists are on untappd.com venue pages, which are blocked from the droplet (Cloudflare)."
+      },
+      {
+        "name": "Salish Sea Brewing (Edmonds)",
+        "url": "https://salishbrewing.com/beers-1",
+        "reason": "Its beer list is a single image, and its Square site has food and non-alcoholic drinks only. As of 2026-12-02 the site also fails with a TLS certificate error."
+      },
+      {
+        "name": "The Hall on Occidental (Pioneer Square)",
+        "url": "https://thehall.group/",
+        "type": "taproom",
+        "reason": "The group's own site (thehall.group) answers with a Cloudflare challenge (403), and its tap lists are on untappd.com venue pages, which are blocked from the droplet (Cloudflare)."
+      },
+      {
+        "name": "Triplehorn Brewing (Woodinville)",
+        "url": "https://triplehornbrewing.com/on-tap-now/",
+        "reason": "Its On Tap Now page is gone; it redirects to /beers, a catalogue of all its beers rather than what is pouring (checked 2026-12-02)."
+      }
+    ],
+  "venues": [
+    {
+      "key": "at-large-taps",
+      "name": "At Large Brewing (Everett)",
+      "url": "https://atlargebrewing.com/tap-list",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "The Tap List page links a public Google Doc; its export is the list as a web page. One line per beer: 'NAME - Style 5.5%', sometimes followed by its hops.",
+        "source_url": "https://docs.google.com/document/d/1JwAbLiGiKrGROMKj9lPGQPfp3T67WE7LPUQRaR2oRTw/export?format=html",
+        "line_pattern": "^(?P<name>[^a-z]+?)\\s+-\\s+(?P<style>.*?)\\s*(?P<abv>\\d+(?:\\.\\d+)?%?)(?:\\s+Hops:.*)?\\s*$"
+      }
+    },
+    {
+      "key": "bale-breaker-seattle-taps",
+      "name": "Bale Breaker + Yonder Cider (Ballard)",
+      "url": "https://www.bbycballard.com/current-taplist",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 36760,
+        "theme_id": 142569
+      }
+    },
+    {
+      "key": "beardslee-taps",
+      "name": "Beardslee Public House (Bothell)",
+      "url": "https://beardsleeph.com/menu/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "The restaurant's whole menu is one page; only the 'Beardslee Beer' group is the house tap list.",
+        "item": "section.bph-group:has(> h3:-soup-contains(\"Beardslee Beer\")) li.bph-item",
+        "name": "h4"
+      }
+    },
+    {
+      "key": "beer-authority-taps",
+      "name": "The Beer Authority (Lake City)",
+      "url": "https://www.seattlebeerauthority.com/",
+      "source_type": "sheet-taplist",
+      "parser_config": {
+        "note": "The home page's 'Current tap list' is this published sheet: tap, brewery, beer, size, ABV, price, with no header row.",
+        "csv_url": "https://docs.google.com/spreadsheets/d/1ZB8jsUWf5nkftw1hEunE4S1qN2OQjR75LlXppNgLPQ8/pub?gid=0&single=true&output=csv",
+        "header_rows": 0,
+        "columns": {
+          "brewery": 1,
+          "name": 2,
+          "abv": 4
+        },
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "beer-junction-taps",
+      "name": "The Beer Junction (West Seattle)",
+      "url": "https://www.thebeerjunction.com/tap-list",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 3026,
+        "theme_id": 8580,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "beer-star-taps",
+      "name": "Beer Star (White Center)",
+      "url": "https://www.beerstarusa.com/tap-list",
+      "source_type": "digitalpour",
+      "parser_config": {
+        "company_id": "590e40cc5e002c09f467f375",
+        "location_id": 1,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "bellevue-brewing-taps",
+      "name": "Bellevue Brewing (Spring District)",
+      "url": "https://www.bellevuebrewing.com/menu-bbc",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "A Squarespace menu with food, cocktails, and spirits; only its 'Beers' and 'Seltzer & Guest Cider' sections are read.",
+        "item": ".menu-section:has(.menu-section-title:-soup-contains(\"Beers\")) .menu-item, .menu-section:has(.menu-section-title:-soup-contains(\"Cider\")) .menu-item",
+        "name": ".menu-item-title"
+      }
+    },
+    {
+      "key": "beveridge-place-taps",
+      "name": "Beveridge Place Pub (West Seattle)",
+      "url": "https://beveridgeplacepub.com/tap-list/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 30360,
+        "theme_id": 116970,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "die-bierstube-taps",
+      "name": "Die Bierstube (Roosevelt)",
+      "url": "https://www.diebierstube.com/bier",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "venue_type": "taproom",
+        "item": ".menus > .menu:first-of-type .menu-item",
+        "name": ".menu-item-title",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "big-time-taps",
+      "name": "Big Time Brewery (University District)",
+      "url": "https://www.bigtimebrewery.com/drinks",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Each drinks category is its own Squarespace menu block, and the category headings come before all of the blocks in the page, so every block is read. The liquor block's \"Rum – Jolly Rogers (well)\" row would match the winter list's Jolly Roger; winter_exclude keeps liquor rows out.",
+        "item": ".menu-block .menu-item",
+        "name": ".menu-item-title",
+        "name_pattern": "^(?P<name>.+?)(?:\\s+\\d+\\s*IBU)?\\s*\\(\\d",
+        "match_whole_item": true,
+        "winter_exclude": [
+          "^(?:rum|vodka|gin|tequila|whiske?y|bourbon|scotch)\\s*[–-]"
+        ]
+      }
+    },
+    {
+      "key": "bizarre-taps",
+      "name": "Bizarre Brewing (Magnolia)",
+      "url": "https://www.bizarrebrewing.com/on-tap-and-to-go",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "Beers are h2 headings: NAME - STYLE - ABV%. Bizarre calls fresh-hop beers \"fresh hoppy\".",
+        "line_tags": [
+          "h2"
+        ],
+        "line_pattern": "^(?P<name>.+?)\\s+[-–]\\s+(?P<style>.+?)\\s+[-–]\\s+(?P<abv>\\d+(?:\\.\\d+)?%)$",
+        "listing_include": [
+          "fresh hoppy"
+        ]
+      }
+    },
+    {
+      "key": "black-raven-redmond-taps",
+      "name": "Black Raven Brewing (Redmond)",
+      "url": "https://blackravenbrewing.com/pages/on-tap-redmond",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 25735,
+        "theme_id": 98586,
+        "menu_name": "BLACK RAVEN REDMOND"
+      }
+    },
+    {
+      "key": "black-raven-woodinville-taps",
+      "name": "Black Raven Brewing (Woodinville)",
+      "url": "https://blackravenbrewing.com/pages/on-tap",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 25735,
+        "theme_id": 98586,
+        "menu_name": "BLACK RAVEN WOODINVILLE"
+      }
+    },
+    {
+      "key": "broadview-taps",
+      "name": "Broadview Tap House (Broadview)",
+      "url": "https://www.broadviewtaphouse.com/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 15438,
+        "theme_id": 57577,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "burke-gilman-taps",
+      "name": "Burke-Gilman Brewing (Laurelhurst)",
+      "url": "https://www.burkegilmanbrewing.com/on-tap",
+      "source_type": "menu-tools",
+      "parser_config": {
+        "display_path": "bgbc/my-location/main-menu"
+      }
+    },
+    {
+      "key": "chucks-central-district-taps",
+      "name": "Chuck's Hop Shop (Central District)",
+      "url": "https://www.chuckshopshop.com/taplistcd",
+      "source_type": "sheet-taplist",
+      "parser_config": {
+        "sheet_id": "1zzW5XS9vlHdsW04pb8uXN_BIJ08HWc6XYFqVCu1ZDCo",
+        "sheet_name": "CD",
+        "header_contains": "Central District",
+        "columns": {
+          "name": 2,
+          "style": 1,
+          "abv": 9
+        },
+        "brewery_separator": ":",
+        "skip_prefix": "-",
+        "venue_type": "taproom",
+        "name_remove": "\\s*\\(\\.?\\d[^)]*L\\b[^)]*\\)\\s*$"
+      }
+    },
+    {
+      "key": "chucks-greenwood-taps",
+      "name": "Chuck's Hop Shop (Greenwood)",
+      "url": "https://www.chuckshopshop.com/taplistgw",
+      "source_type": "sheet-taplist",
+      "parser_config": {
+        "sheet_id": "1zzW5XS9vlHdsW04pb8uXN_BIJ08HWc6XYFqVCu1ZDCo",
+        "sheet_name": "GW",
+        "header_contains": "Greenwood",
+        "columns": {
+          "name": 2,
+          "style": 1,
+          "abv": 9
+        },
+        "brewery_separator": ":",
+        "skip_prefix": "-",
+        "venue_type": "taproom",
+        "name_remove": "\\s*\\(\\.?\\d[^)]*L\\b[^)]*\\)\\s*$"
+      }
+    },
+    {
+      "key": "chucks-seward-park-taps",
+      "name": "Chuck's Hop Shop (Seward Park)",
+      "url": "https://www.chuckshopshop.com/taplistsp",
+      "source_type": "sheet-taplist",
+      "parser_config": {
+        "sheet_id": "1zzW5XS9vlHdsW04pb8uXN_BIJ08HWc6XYFqVCu1ZDCo",
+        "sheet_name": "SP",
+        "header_contains": "Seward Park",
+        "columns": {
+          "name": 2,
+          "style": 1,
+          "abv": 9
+        },
+        "brewery_separator": ":",
+        "skip_prefix": "-",
+        "venue_type": "taproom",
+        "name_remove": "\\s*\\(\\.?\\d[^)]*L\\b[^)]*\\)\\s*$"
+      }
+    },
+    {
+      "key": "cloudburst-ballard-taps",
+      "name": "Cloudburst Brewing (Ballard)",
+      "url": "https://cloudburstbrew.com/location/5456-shilshole-ave-nw/",
+      "source_type": "craftpeak-wot"
+    },
+    {
+      "key": "cloudburst-belltown-taps",
+      "name": "Cloudburst Brewing (Belltown)",
+      "url": "https://cloudburstbrew.com/location/2116-western-ave/",
+      "source_type": "craftpeak-wot"
+    },
+    {
+      "key": "crown-taps",
+      "name": "The Crown (Crown Hill)",
+      "url": "https://www.crownbarballard.com/tvmenu",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "The Taplist page (a Wix site) has one h3 per tap: 'Name: Brewery, State, ABV.' The Wi-Fi lines above the list have no comma and are skipped. Cider and wine share the list.",
+        "line_tags": [
+          "h3"
+        ],
+        "line_pattern": "^(?P<name>[^:]+?)\\s*:\\s*(?P<brewery>[^,]+),(?:.*?(?P<abv>\\d+(?:\\.\\d+)?%))?",
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "dirty-couch-taps",
+      "name": "Dirty Couch Brewing (Ballard)",
+      "url": "https://dirtycouchbrewing.com/tap-list",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 16762,
+        "theme_id": 62873
+      }
+    },
+    {
+      "key": "edway-taps",
+      "name": "Edway Taphouse (Edmonds)",
+      "url": "https://edwaytaphouse.com/#tap-list",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 44730,
+        "theme_id": 170396,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "elysian-capitol-hill-taps",
+      "name": "Elysian Brewing (Capitol Hill)",
+      "url": "https://www.elysianbrewing.com/locations/capitol-hill",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "note": "Embedded as an iframe: business.untappd.com/embeds/iframes/<location>/<theme>.",
+        "location_id": 3067,
+        "theme_id": 8744
+      }
+    },
+    {
+      "key": "elysian-fields-taps",
+      "name": "Elysian Fields (SoDo)",
+      "url": "https://www.elysianbrewing.com/locations/elysian-fields",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 3050,
+        "theme_id": 8676
+      }
+    },
+    {
+      "key": "fair-isle-taps",
+      "name": "Fair Isle Brewing (Ballard)",
+      "url": "https://fairislebrewing.com/location/taproom/",
+      "source_type": "craftpeak-wot"
+    },
+    {
+      "key": "flying-lion-taps",
+      "name": "Flying Lion Brewing (Columbia City)",
+      "url": "https://flyinglionbrewing.com/beer-list.html",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".beer-board:not(.coming-soon) .beer-tile",
+        "name": "span.beer-name",
+        "style": ".beer-style",
+        "abv": ".beer-abv"
+      }
+    },
+    {
+      "key": "formula-taps",
+      "name": "Formula Brewing (Issaquah)",
+      "url": "https://www.formulabrewing.com/beer-drinks-menu",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Squarespace text blocks: each beer is a paragraph, 'NAME – 7.2% ABV' in bold, then its style on the next line.",
+        "item": ".sqs-html-content p:has(> strong):-soup-contains(\"%\")",
+        "name": "strong",
+        "name_pattern": "^(?P<name>.+?)\\s*[-–]\\s*\\d",
+        "style_pattern": "%(?:\\s*ABV)?\\s+(.+)$"
+      }
+    },
+    {
+      "key": "four-generals-taps",
+      "name": "Four Generals Brewing (Renton)",
+      "url": "https://www.fourgenerals.com/beers/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Tables of name, style, ABV. A leading * marks a beer that is temporarily out of stock; those rows are skipped.",
+        "item": ".entry-content table tr:not(:has(td:first-child:-soup-contains(\"*\")))",
+        "name": "td:nth-of-type(1)",
+        "style": "td:nth-of-type(2)",
+        "abv": "td:nth-of-type(3)"
+      }
+    },
+    {
+      "key": "fremont-columbia-city-taps",
+      "name": "Fremont Brewing (Columbia City)",
+      "url": "https://www.fremontbrewing.com/taplist",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "section_tag": "h2",
+        "include_sections": [
+          "^Columbia City"
+        ],
+        "line_pattern": "^(?P<name>[^:$]{2,60}?)(?::\\s*(?P<style>.+))?$"
+      }
+    },
+    {
+      "key": "fremont-taps",
+      "name": "Fremont Brewing (Fremont)",
+      "url": "https://www.fremontbrewing.com/taplist",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "section_tag": "h2",
+        "include_sections": [
+          "^MAIN BAR$"
+        ],
+        "line_pattern": "^(?P<name>[^:$]{2,60}?)(?::\\s*(?P<style>.+))?$"
+      }
+    },
+    {
+      "key": "georgetown-taps",
+      "name": "Georgetown Brewing (Georgetown)",
+      "url": "https://georgetownbeer.com/pages/tasting-room",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "The Fresh Sheet is updated by hand, not in real time.",
+        "section_tag": "h2",
+        "include_sections": [
+          "^Fresh Sheet"
+        ],
+        "line_pattern": "^(?P<name>[^:*]{3,80}?):\\s+\\S"
+      }
+    },
+    {
+      "key": "ghostfish-taps",
+      "name": "Ghostfish Brewing (SoDo)",
+      "url": "https://ghostfishbrewing.com/taproom/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 19802,
+        "theme_id": 75033
+      }
+    },
+    {
+      "key": "good-society-queen-anne-taps",
+      "name": "The Good Society (Queen Anne)",
+      "url": "https://goodsocietybeer.com/menu/qa/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Sippo embed (<script src=…@kegshoe/sippo menu=\"0qj45\">); its API answers with JSON holding the menu HTML.",
+        "source_url": "https://app.sippo.io/api/embed/0qj45",
+        "json_html_key": "html",
+        "item": ".menu-item",
+        "name": ".menu-item__name",
+        "style": ".menu-item__style",
+        "brewery": ".menu-item__producer",
+        "abv": ".menu-item__abv"
+      }
+    },
+    {
+      "key": "good-society-west-seattle-taps",
+      "name": "The Good Society (West Seattle)",
+      "url": "https://goodsocietybeer.com/menus/menu/",
+      "source_type": "taphunter",
+      "parser_config": {
+        "note": "The page's first TapHunter widget (Beer, Cider & Wine); the others are non-alcoholic drinks and food.",
+        "location_id": "4908654823079936",
+        "menu_id": "5330337463664640"
+      }
+    },
+    {
+      "key": "growler-guys-taps",
+      "name": "The Growler Guys (Lake City)",
+      "url": "https://thegrowlerguys.com/locations/seattle-northeast/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "venue_type": "taproom",
+        "item": "ul.tap-list > li",
+        "name": ".beerName .title",
+        "style": ".beerName .style",
+        "brewery": ".breweryInfo .brewery",
+        "abv": ".beerDetails .abv",
+        "listing_include": [
+          "\\bwet season\\b",
+          "\\bfresh \\w+ hopped\\b"
+        ]
+      }
+    },
+    {
+      "key": "hellbent-taps",
+      "name": "Hellbent Brewing (Lake City)",
+      "url": "https://hellbentbrewingcompany.com/beer/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 126,
+        "theme_id": 301
+      }
+    },
+    {
+      "key": "here-today-taps",
+      "name": "Here Today",
+      "url": "https://www.heretodayseattle.com/menu",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Squarespace Menu page (the Beer page is only the year-round lineup). Each beer is a paragraph: the name in <strong>, 'STYLE - ABV%' in <em>, then a line of prices. Only <main> is read (the footer has its own bold lines). The guest cider has no <em> ('NAME - </strong>6.6%'), so the name is trimmed of a trailing dash. Items take the nearest heading as their section, so the food subheadings are excluded as well as COCKTAILS, WINE, and FOOD. The Event Calendar page is only images linking to Instagram posts, so there is no events source.",
+        "item": "main p:has(> strong)",
+        "name": "strong",
+        "name_pattern": "^(?P<name>.+?)[\\s\\-–]*$",
+        "style": "em",
+        "exclude_sections": [
+          "^COCKTAIL",
+          "^WINE$",
+          "^FOOD$",
+          "^Apps",
+          "^Burgers",
+          "^Brunch",
+          "Tacos",
+          "snacks$",
+          "^LUNCH$",
+          "^Happy Hour",
+          "great food"
+        ]
+      }
+    },
+    {
+      "key": "holy-mountain-interbay-taps",
+      "name": "Holy Mountain Brewing (Interbay)",
+      "url": "https://holymountainbrewing.com/location/interbay-taproom/",
+      "source_type": "craftpeak-wot"
+    },
+    {
+      "key": "holy-mountain-phinney-taps",
+      "name": "Holy Mountain Brewing (Phinney Ridge)",
+      "url": "https://holymountainbrewing.com/location/phinney-taproom/",
+      "source_type": "craftpeak-wot"
+    },
+    {
+      "key": "jellyfish-taps",
+      "name": "Jellyfish Brewing (Georgetown and Green Lake)",
+      "url": "https://jellyfishbrewing.com/",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "One tap list covers both taprooms. The home page lists the taps as numbered h4 headings ('5. Medusa Oktoberfest'); bottles and cans below are unnumbered.",
+        "line_tags": [
+          "h4"
+        ],
+        "line_pattern": "^\\d+\\.\\s*(?P<name>.+)$"
+      }
+    },
+    {
+      "key": "kochendorfers-taps",
+      "name": "Kochendorfer's (Ballard)",
+      "url": "https://kochendorfers.com/kochendorfer-menu.pdf",
+      "source_type": "pdf-taplist",
+      "parser_config": {
+        "note": "The whole menu (food, cocktails, drafts) is one PDF with a fixed name. Draft beers are an ALL-CAPS name line followed by 'Brewery - Style 5.3%' (house beers say 'House Draft'; one line is 'Style - 4.2%'). Other all-caps headings have no such line after them.",
+        "line_pattern": "^(?P<name>[A-ZÄÖÜ0-9][A-ZÄÖÜ0-9 .&’'!/-]+)$",
+        "detail_pattern": "^(?:(?:House Draft|(?P<brewery>.+?))\\s+-\\s+)?(?P<style>.+?)\\s*-?\\s*(?<![\\d.])(?P<abv>\\d+(?:\\.\\d+)?%)$"
+      }
+    },
+    {
+      "key": "ladd-and-lass-taps",
+      "name": "Ladd & Lass Brewing (University District)",
+      "url": "https://www.laddandlassbrewing.com/ontap",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "Numbered tap list (\"1) Fresh Hop Howdy, Friend\"); style and ABV are on the next line and are not read.",
+        "line_pattern": "^\\d+\\)\\s*(?P<name>.+?)\\s*$"
+      }
+    },
+    {
+      "key": "latona-pub-taps",
+      "name": "Latona Pub (Green Lake)",
+      "url": "https://www.latonapub.com/tap-list",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 16927,
+        "theme_id": 63533,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "logan-burien-taps",
+      "name": "Logan Brewing (Burien)",
+      "url": "https://www.logan.beer/burien-taproom",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Squarespace menu block; the title holds name and style together, the description starts with the ABV.",
+        "item": ".menu-item",
+        "name": ".menu-item-title"
+      }
+    },
+    {
+      "key": "lowlander-taps",
+      "name": "Lowlander Brewing (Pioneer Square)",
+      "url": "https://lowlanderbrewing.com/menu",
+      "source_type": "pdf-taplist",
+      "parser_config": {
+        "note": "The menu page's 'Drink menu' button links a Google Docs PDF that stores each word separately, so it is read by layout. A draft is 'Style - Name - Brewery' (one guest line is 'Name - Brewery'); cans, cocktails, and NA lines end in a price and are left out. Names are typed mostly in lowercase ('hoo’s on first'), so they are title-cased.",
+        "link_pattern": "^drink menu",
+        "layout": true,
+        "title_case": true,
+        "line_pattern": "^(?:(?P<style>[^$]+?) - )?(?P<name>[^$]+?) - (?P<brewery>[^$-]*?(?i:brewing|brewery|company))$"
+      }
+    },
+    {
+      "key": "lucky-envelope-taps",
+      "name": "Lucky Envelope Brewing (Ballard)",
+      "url": "https://www.luckyenvelopebrewing.com/currentlyontap",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "line_pattern": "^\\d+\\.\\s*(?P<name>.+?)\\s*\\((?P<abv>\\d+(?:\\.\\d+)?%)\\s*ABV\\)\\s*$"
+      }
+    },
+    {
+      "key": "machine-house-taps",
+      "name": "Machine House Brewery (Hillman City)",
+      "url": "https://www.machinehousebrewery.com/beer/",
+      "source_type": "text-taplist",
+      "parser_config": {
+        "note": "Each beer is an h5 (optional status tag, name, ABV); only the NOW ON TAP section, not cans or bottles.",
+        "line_tags": [
+          "h5"
+        ],
+        "section_tag": "h3",
+        "include_sections": [
+          "^now on tap$"
+        ],
+        "line_pattern": "^(?:Flagship Ale\\s*)?(?P<name>.+?)\\s*[–-]?\\s*(?P<abv>\\d+(?:\\.\\d+)?%)\\s*ABV$"
+      }
+    },
+    {
+      "key": "maize-and-barley-taps",
+      "name": "Maize & Barley (Edmonds)",
+      "url": "https://maizebarley.square.site/s/order?location=4BVH25KR5VSFN#3IQ72W2FVUNOOR3CY6EV5AYG",
+      "source_type": "square-online",
+      "parser_config": {
+        "note": "The 'BEER & CIDER' category of the Square ordering site that maizebarley.com links as MENUS. Draft lines are numbered ('09. KETTLE & CAST FRESH HOP HAZY PALE - BURIAL/VARIETAL'); cans, the taster pour, and specials are not, so name_pattern keeps only the numbered ones.",
+        "user_id": "125835288",
+        "site_id": "507456299749329449",
+        "category_id": "3IQ72W2FVUNOOR3CY6EV5AYG",
+        "location_id": "4BVH25KR5VSFN",
+        "name_pattern": "^\\d+\\.\\s*(?P<name>.+?)\\s*-\\s*(?P<brewery>[^-]+)$",
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "obec-taps",
+      "name": "Obec Brewing (Ballard)",
+      "url": "https://obecbrewing.com/our-beer/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".bt_bb_menu_item",
+        "name": ".bt_bb_menu_item_title",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "old-stove-pike-place-taps",
+      "name": "Old Stove Brewing (Pike Place)",
+      "url": "https://www.oldstove.com/pikeplace",
+      "source_type": "canva",
+      "parser_config": {
+        "note": "The Pike Place Draft List is a Canva design embedded on the page; Canva needs a browser User-Agent. The list also has cocktails; pumpkin_exclude keeps out the pumpkin-spice one, and winter_exclude keeps out cocktail rows, which start with a spirit and a comma (\"Shipwreck Spiced Rum, Ryan's Apple Cider\"), and the \"Solstice Sipper\" cocktail, whose ingredients are on the next row.",
+        "design_url": "https://www.canva.com/design/DAHA7yux_ks/Eu2izPaTaz2oVobeD7A2OQ/view?embed",
+        "pumpkin_exclude": ["\\bvodka\\b"],
+        "winter_exclude": [
+          "\\b(?:rum|vodka|gin|bourbon|whiske?y|tequila|mezcal)\\s*,",
+          "\\bsipper\\b"
+        ]
+      }
+    },
+    {
+      "key": "old-stove-gardens-taps",
+      "name": "Old Stove Gardens (Ballard)",
+      "url": "https://www.oldstove.com/menu?menu=gardens-drinks-new",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Wix Menus page; ?menu=<slug> renders that menu server-side (the slug changed from gardens-drink-menu-new in late 2026). Each description reads \"Style. 5.6% ABV, 21 IBU\"; names are in capitals, so the style is the first mixed-case run before the ABV. The cocktail sections are skipped (\"Boozy Spiced Apple Cider\" is a cocktail).",
+        "item": "[data-hook=\"item.root\"]",
+        "name": "[data-hook=\"item.name\"]",
+        "style_pattern": "([A-Z][a-z][^.]*?)\\.\\s+[\\d.]+%\\s*ABV",
+        "exclude_sections": ["cocktails"]
+      }
+    },
+    {
+      "key": "old-stove-ship-canal-taps",
+      "name": "Old Stove Ship Canal (Queen Anne)",
+      "url": "https://www.oldstove.com/shipcanal",
+      "source_type": "canva",
+      "parser_config": {
+        "note": "The Ship Canal menu is a Canva design embedded on the page (the Wix menu for Ship Canal is stale); Canva needs a browser User-Agent.",
+        "design_url": "https://www.canva.com/design/DAGL_6sCqgk/RwWKO0dsreJDygS14JON4A/view?embed"
+      }
+    },
+    {
+      "key": "outer-planet-taps",
+      "name": "Outer Planet Brewing (Capitol Hill)",
+      "url": "https://outerplanetbrewing.com/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "The home page's On tap list (site redesigned by 2026-12-02; the old li.rounded-md cards are gone). Class names carry a build hash (h_39lG_beer), so the selectors match only their stable endings: each beer is li._beer with _beerName, _beerStyle, and '5.5 ABV'.",
+        "item": "li[class$=\"_beer\"]",
+        "name": "[class$=\"_beerName\"]",
+        "style": "[class$=\"_beerStyle\"]"
+      }
+    },
+    {
+      "key": "pine-box-taps",
+      "name": "The Pine Box (Capitol Hill)",
+      "url": "https://www.pineboxbar.com/ontap",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 45275,
+        "theme_id": 170957,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "postdoc-kenmore-taps",
+      "name": "Postdoc Brewing (Kenmore)",
+      "url": "https://www.postdocbrewing.com/taplist",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 31329,
+        "theme_id": 120842,
+        "menu_name": "KENMORE"
+      }
+    },
+    {
+      "key": "postdoc-redmond-taps",
+      "name": "Postdoc Brewing (Redmond)",
+      "url": "https://www.postdocbrewing.com/taplist",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 31329,
+        "theme_id": 120842,
+        "menu_name": "REDMOND"
+      }
+    },
+    {
+      "key": "project-9-taps",
+      "name": "Project 9 Brewing (Maple Leaf)",
+      "url": "https://www.project9brewing.com/beer",
+      "source_type": "firestore-taplist",
+      "parser_config": {
+        "project": "project9brewing",
+        "note": "Their own web app; the beer page reads this Firestore collection in the browser. Fresh-hop editions are named 'Fresh <beer>' (Fresh Pathfinder, Fresh Citra) and do not always say 'fresh hop'.",
+        "listing_include": ["^fresh\\b"]
+      }
+    },
+    {
+      "key": "prost-phinney-taps",
+      "name": "Prost! (Phinney Ridge)",
+      "url": "https://www.prosttavern.net/bier",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "venue_type": "taproom",
+        "item": ".menus > .menu:first-of-type .menu-item",
+        "name": ".menu-item-title",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "prost-west-seattle-taps",
+      "name": "Prost! (West Seattle)",
+      "url": "https://www.prostwestseattle.com/bier",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "venue_type": "taproom",
+        "item": ".menus > .menu:first-of-type .menu-item",
+        "name": ".menu-item-title",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "ravenna-taps",
+      "name": "Ravenna Brewing (Ravenna)",
+      "url": "https://www.ravennabrewing.com/currently-on-tap",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": ".sqs-html-content ul > li",
+        "name": "em",
+        "style_pattern": "-\\s*([^,]+),",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "reubens-ballard-taps",
+      "name": "Reuben's Brews (Ballard)",
+      "url": "https://reubensbrews.com/location/ballard-taproom/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": "a.tap-list-beer",
+        "name": ".the-tl-beer-name"
+      }
+    },
+    {
+      "key": "reubens-downtown-taps",
+      "name": "Reuben's Brews (Downtown)",
+      "url": "https://reubensbrews.com/location/downtown-seattle/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": "a.tap-list-beer",
+        "name": ".the-tl-beer-name"
+      }
+    },
+    {
+      "key": "ridgecrest-taps",
+      "name": "Ridgecrest Public House (Shoreline)",
+      "url": "https://www.ridgecrest.pub/",
+      "source_type": "sheet-taplist",
+      "parser_config": {
+        "note": "The home page links this sheet as its draft list. Column 0 is the tap's standing slot ('IPA imp and FH'), not the beer's style, so it is not read. Column 1 is 'Brewery | Beer 6.8% | 16 simcoe hops': the ABV is taken from the cell, and name_remove cuts it and the glass size and hop notes after it.",
+        "csv_url": "https://docs.google.com/spreadsheets/d/14gNAt1lfthoBJ558BnmTXIOqPEfV2lxbLz0Vw7GMiAw/gviz/tq?tqx=out:csv&gid=0",
+        "header_contains": "Glass Size",
+        "columns": {
+          "name": 1
+        },
+        "brewery_separator": "|",
+        "name_remove": "\\s*\\|?\\s*\\d+(?:\\.\\d+)?\\s*%.*$",
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "rooftop-taps",
+      "name": "Rooftop Brew Co at the Jolly Roger (Ballard)",
+      "url": "https://www.rooftopbrew.co/beer",
+      "source_type": "airtable",
+      "parser_config": {
+        "note": "Rooftop now runs Maritime Pacific; both brands pour at the Jolly Roger Taproom. The tap list is an embedded Airtable interface page.",
+        "share_url": "https://airtable.com/embed/appgD6ErPhbVR1opf/shr4MCunGaXTu3WbV"
+      }
+    },
+    {
+      "key": "scuttlebutt-taps",
+      "name": "Scuttlebutt Brewing (Everett)",
+      "url": "https://www.scuttlebuttbrewing.com/whats-on-tap",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 8023,
+        "theme_id": 28313
+      }
+    },
+    {
+      "key": "seapine-taps",
+      "name": "Seapine Brewing (SoDo)",
+      "url": "https://www.seapinebrewing.com/the-taproom",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": "li.accordion-item",
+        "name": ".accordion-item__title",
+        "match_whole_item": true,
+        "exclude_sections": [
+          "\\bto go\\b"
+        ],
+        "festbier_include": [
+          "\\bmunich mist\\b"
+        ]
+      }
+    },
+    {
+      "key": "side-hustle-taps",
+      "name": "Side Hustle Taps (Bothell)",
+      "url": "https://www.sidehustletaps.com/beer",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Bellevue Brewing's Bothell pub. A Squarespace menu; each title is 'Name (Style) *Medal'.",
+        "item": ".menu-item",
+        "name": ".menu-item-title",
+        "name_pattern": "^(?P<name>[^(*]+?)\\s*(?:[(*]|$)",
+        "style_pattern": "\\(([^)\\d][^)]*)\\)"
+      }
+    },
+    {
+      "key": "single-hill-commons-taps",
+      "name": "Single Hill Commons (Ballard)",
+      "url": "https://business.untappd.com/embeds/iframes/51329/177087",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 51329,
+        "theme_id": 177087
+      }
+    },
+    {
+      "key": "sound-to-summit-everett-taps",
+      "name": "Sound to Summit Brewing (Everett)",
+      "url": "https://www.sound2summit.com/everett",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "A Duda site: one column per beer, the name in an h1, then 'Style | 5.7% ABV | 25 IBU' and a description. Columns without an ABV line (food, headings) are skipped.",
+        "item": "div.dmRespCol:not(:has(div.dmRespCol)):has(> .dmNewParagraph > h1):has(p:-soup-contains(\"ABV\"))",
+        "name": "h1",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "sound-to-summit-snohomish-taps",
+      "name": "Sound to Summit Brewing (Snohomish)",
+      "url": "https://www.sound2summit.com/snohomish",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "Same layout as the Everett page.",
+        "item": "div.dmRespCol:not(:has(div.dmRespCol)):has(> .dmNewParagraph > h1):has(p:-soup-contains(\"ABV\"))",
+        "name": "h1",
+        "match_whole_item": true
+      }
+    },
+    {
+      "key": "special-brews-taps",
+      "name": "Special Brews (Lynnwood)",
+      "url": "https://www.special-brews.com/taplist/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 3529,
+        "theme_id": 10592,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "stoup-ballard-taps",
+      "name": "Stoup Brewing (Ballard)",
+      "url": "https://www.stoupbrewing.com/ontap/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": "div.beer-on-tap-detail",
+        "name": ".beer-title-info h2"
+      }
+    },
+    {
+      "key": "stoup-capitol-hill-taps",
+      "name": "Stoup Brewing (Capitol Hill)",
+      "url": "https://www.stoupbrewing.com/capitol-hill/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": "section.template-whats-on-tap-2023-design a.reveal-toggle",
+        "name": ".title",
+        "abv": ".abv"
+      }
+    },
+    {
+      "key": "stoup-kenmore-taps",
+      "name": "Stoup Brewing (Kenmore)",
+      "url": "https://stoupkenmore.com/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "item": "section.template-whats-on-tap-2023-design a.reveal-toggle",
+        "name": ".title",
+        "abv": ".abv"
+      }
+    },
+    {
+      "key": "el-suenito-taps",
+      "name": "El Sueñito Brewing (Fremont)",
+      "url": "https://www.elsuenitobrewing.com/seattle",
+      "source_type": "pdf-taplist",
+      "parser_config": {
+        "note": "The page's BEER & DRINKS button links a PDF menu (Wix renames it on every upload). Beers are 'Name | Style' lines; prices and the ABV lines under each beer hold $ or %.",
+        "link_pattern": "beer",
+        "line_pattern": "^(?P<name>[^|$%]+?)\\s*\\|\\s*(?P<style>[^|$%]+)$"
+      }
+    },
+    {
+      "key": "teku-taps",
+      "name": "TeKu Tavern (South Lake Union)",
+      "url": "https://www.tekutavern.beer/on-tap",
+      "source_type": "square-online",
+      "parser_config": {
+        "note": "The 'Draft Menu' page of their Square site shows this category; the rest of the catalog is bottles and cans. Lines are numbered by tap ('29. Bizarre Fresh Hop Skitch💚'), brewery first. They mark fresh hops 💚, pumpkin beers 🎃, festbiers 🍺, and winter beers ❄️, often with no other hint in the name ('14. Cloudburst Wet Side Story💚').",
+        "user_id": "143562000",
+        "site_id": "379758783558537520",
+        "category_id": "XH4X737EVUPAXRCDHTZTKEZJ",
+        "name_pattern": "^\\d+\\.\\s*(?P<name>.+)$",
+        "listing_include": ["💚"],
+        "pumpkin_include": ["🎃"],
+        "festbier_include": ["🍺"],
+        "winter_include": ["❄"],
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "trailbend-taps",
+      "name": "Trailbend Taproom (Ballard)",
+      "url": "https://trailbendtaproom.com/#drinks",
+      "source_type": "sheet-taplist",
+      "parser_config": {
+        "note": "The page fills its ON DRAFT list from this sheet's Drafts tab. Names include the brewery; the location column also holds pour sizes and prices.",
+        "sheet_id": "1Dw6A7zVZLmuQ16EayqaHzUu4W1Q8zjrkZuzadcmewyM",
+        "sheet_name": "Drafts",
+        "header_contains": "beername",
+        "columns": {
+          "name": 1,
+          "abv": 3
+        },
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "uber-tavern-taps",
+      "name": "Über Tavern (Green Lake)",
+      "url": "https://www.uberbier.com/",
+      "source_type": "html-taplist",
+      "parser_config": {
+        "note": "The tavern's menu board (uberbier.com/mobilemenu) loads this table. Style and ABV are loose text in the name cell, so the whole row is matched.",
+        "source_url": "https://www.uberbier.com/menu/menuPage.php?page=-1",
+        "item": "#menu tr",
+        "name": "td.beerName h1",
+        "brewery": "td.beerName h2",
+        "match_whole_item": true,
+        "venue_type": "taproom"
+      }
+    },
+    {
+      "key": "urban-family-taps",
+      "name": "Urban Family Brewing (Ballard)",
+      "url": "https://urbanfamilybrewing.com/on-tap/",
+      "source_type": "untappd-embed",
+      "parser_config": {
+        "location_id": 12896,
+        "theme_id": 47706
+      }
+    },
+    {
+      "key": "watershed-taps",
+      "name": "Watershed Pub & Kitchen (Northgate)",
+      "url": "https://watershedpub.com/lets-drink",
+      "source_type": "bevwerk",
+      "parser_config": {
+        "venue_type": "taproom",
+        "taplist_id": "3670c864-6020-4ec6-9088-53bd97020edd"
+      }
+    }
+  ]
+}

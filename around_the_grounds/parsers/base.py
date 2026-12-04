@@ -8,7 +8,21 @@ from bs4 import BeautifulSoup
 from ..models import Venue, Event
 
 
+class EmptyTapListError(ValueError):
+    """A tap-list source answered but yielded no entries at all.
+
+    Not the same as no seasonal beers: a menu with beers but none in season is
+    normal. An empty one almost always means the page moved or changed shape
+    (Old Stove Gardens' menu slug, 2026-12-02), and treating it as "checked,
+    nothing on" would tell visitors something untrue.
+    """
+
+
 class BaseParser(ABC):
+    # True for tap-list parsers that emit kind="listing" events. Sites use it
+    # to report venues that were checked but had nothing matching.
+    PRODUCES_LISTINGS = False
+
     def __init__(self, venue: Venue):
         self.venue = venue
         self.logger = logging.getLogger(self.__class__.__name__)
