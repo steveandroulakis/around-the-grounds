@@ -22,6 +22,8 @@ function assert(cond, msg) {
   if (!cond) throw new Error(`ASSERTION FAILED: ${msg}`);
 }
 
+const ASSET_TYPES = { '.css': 'text/css', '.js': 'text/javascript' };
+
 function serve(templateDir, data) {
   const html = fs.readFileSync(path.join(templateDir, 'index.html'));
   const server = http.createServer((req, res) => {
@@ -32,8 +34,11 @@ function serve(templateDir, data) {
     } else if (url === '/' || url === '/index.html') {
       res.writeHead(200, { 'content-type': 'text/html' });
       res.end(html);
+    } else if (ASSET_TYPES[path.extname(url)] && fs.existsSync(path.join(templateDir, path.basename(url)))) {
+      res.writeHead(200, { 'content-type': ASSET_TYPES[path.extname(url)] });
+      res.end(fs.readFileSync(path.join(templateDir, path.basename(url))));
     } else {
-      // Favicons, Vercel analytics, etc. are absent offline; 404 like a static host.
+      // Vercel analytics etc. are absent offline; 404 like a static host.
       res.writeHead(404);
       res.end();
     }
@@ -41,9 +46,12 @@ function serve(templateDir, data) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function withPage(browser, server, timezoneId, fn) {
-  const context = await browser.newContext({ timezoneId });
+// opts.now fixes the page's clock, opts.query is appended to the URL, and
+// opts.context holds extra Playwright context options.
+async function withPage(browser, server, timezoneId, fn, opts = {}) {
+  const context = await browser.newContext({ timezoneId, ...opts.context });
   const page = await context.newPage();
+  if (opts.now) await page.clock.setFixedTime(new Date(opts.now));
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // Fully offline: fonts, analytics, and any other external resource are
@@ -56,7 +64,7 @@ async function withPage(browser, server, timezoneId, fn) {
     window.__opened = [];
     window.open = (url) => { window.__opened.push(url); return null; };
   });
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/${opts.query ?? ''}`);
   try {
     await fn(page);
     assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
@@ -100,7 +108,8 @@ async function checkFoodTrucks(browser) {
   });
   const server = await serve(dir, data);
   try {
-    await withPage(browser, server, 'America/Los_Angeles', async (page) => {
+    // The page must behave the same with the Christmas theme on and off.
+    for (const now of [XMAS_LAST_SECOND, XMAS_OVER]) await withPage(browser, server, 'America/Los_Angeles', async (page) => {
       await page.waitForSelector('.truck-item');
       await assertNoInjection(page);
       const text = await page.locator('#schedule').innerText();
@@ -121,7 +130,104 @@ async function checkFoodTrucks(browser) {
       assert(opened[2] === 'https://www.google.com/search?q=' + encodeURIComponent(`${PLAIN} food truck seattle`), `plain search url wrong: ${opened[2]}`);
       assert(page.url().endsWith('/'), 'clicking a search link navigated the page');
       await assertNoInjection(page);
-    });
+    }, { now });
+  } finally {
+    server.close();
+  }
+}
+
+// The Ballard Christmas theme ends at midnight Pacific as Dec 27, 2026 begins.
+const XMAS_LAST_SECOND = '2026-12-26T23:59:59-08:00';
+const XMAS_OVER = '2026-12-27T00:00:00-08:00';
+
+async function checkXmas(browser) {
+  const dir = path.join(ROOT, 'food-trucks');
+  const days = ['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'];
+  const data = baseData({
+    events: days.flatMap((d) => [1, 2, 3, 4].map((n) => evt({ date: ISO(d), title: `Truck ${n}`, vendor: `Truck ${n}`, venue: 'Pub', location: 'Pub', extraction_method: 'html' }))),
+  });
+  const server = await serve(dir, data);
+  const look = (page) => page.evaluate(() => ({
+    themed: document.documentElement.hasAttribute('data-xmas'),
+    added: document.querySelectorAll('[class*="xmas-"]').length,
+    files: document.querySelectorAll('link[href="xmas.css"], script[src="xmas.js"]').length,
+    background: getComputedStyle(document.body).backgroundColor,
+    trucks: document.querySelectorAll('.truck-item').length,
+    sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  }));
+  const isOn = (s, label) => {
+    assert(s.themed && s.added > 0 && s.files === 2, `[${label}] theme should be on: ${JSON.stringify(s)}`);
+    assert(s.trucks === 20 && !s.sideways, `[${label}] list broken: ${JSON.stringify(s)}`);
+  };
+  const isOff = (s, label) => {
+    assert(!s.themed && s.added === 0 && s.files === 0, `[${label}] theme should be off: ${JSON.stringify(s)}`);
+    assert(s.background === 'rgb(248, 249, 248)' && s.trucks === 20, `[${label}] normal page changed: ${JSON.stringify(s)}`);
+  };
+  const ready = (page) => page.waitForSelector('.truck-item');
+  try {
+    // One switch-off moment worldwide, whatever the visitor's own timezone.
+    for (const tz of TIMEZONES) {
+      await withPage(browser, server, tz, async (page) => { await ready(page); isOn(await look(page), `${tz} last second`); }, { now: XMAS_LAST_SECOND });
+      await withPage(browser, server, tz, async (page) => { await ready(page); isOff(await look(page), `${tz} over`); }, { now: XMAS_OVER });
+    }
+    // Overrides for previewing and hiding.
+    await withPage(browser, server, TIMEZONES[0], async (page) => { await ready(page); isOn(await look(page), '?xmas=1'); }, { now: '2027-03-01T12:00:00Z', query: '?xmas=1' });
+    await withPage(browser, server, TIMEZONES[0], async (page) => { await ready(page); isOff(await look(page), '?xmas=0'); }, { now: XMAS_LAST_SECOND, query: '?xmas=0' });
+
+    // A tab left open past the end returns to the normal page.
+    await withPage(browser, server, TIMEZONES[0], async (page) => {
+      await ready(page);
+      isOn(await look(page), 'open tab');
+      await page.clock.setFixedTime(new Date(XMAS_OVER));
+      await Promise.all([
+        page.waitForEvent('load'),
+        page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }),
+      ]);
+      await ready(page);
+      isOff(await look(page), 'open tab after the end');
+    }, { now: XMAS_LAST_SECOND });
+
+    // Lights come on as the truck passes, on desktop and phone, and with
+    // reduced motion. At the bottom of the page every light is on.
+    for (const context of [
+      { viewport: { width: 1280, height: 800 } },
+      { viewport: { width: 360, height: 740 }, hasTouch: true },
+      { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' },
+    ]) {
+      await withPage(browser, server, TIMEZONES[0], async (page) => {
+        await ready(page);
+        const lit = async (part) => {
+          await page.evaluate((p) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * p), part);
+          let was = null;
+          for (;;) { // until the truck stops
+            const at = await page.locator('.xmas-truck').evaluate((el) => el.style.transform);
+            if (at === was) break;
+            was = at;
+            await page.waitForTimeout(300);
+          }
+          return page.evaluate(() => [document.querySelectorAll('.xmas-lamp.on').length, document.querySelectorAll('.xmas-lamp').length]);
+        };
+        const label = JSON.stringify(context);
+        const [top, all] = await lit(0);
+        const [middle] = await lit(.5);
+        const [bottom] = await lit(1);
+        assert(all > 20 && top < middle && middle < all && bottom === all, `${label} lights: ${top}, ${middle}, ${bottom} of ${all}`);
+        assert((await lit(0))[0] === top, `${label} lights did not go off again`);
+        assert(!(await look(page)).sideways, `${label} page scrolls sideways`);
+      }, { now: XMAS_LAST_SECOND, context });
+    }
+
+    // The snow switch is remembered.
+    await withPage(browser, server, TIMEZONES[0], async (page) => {
+      await ready(page);
+      const toggle = page.locator('.xmas-toggle');
+      await toggle.click();
+      await page.reload();
+      await ready(page);
+      assert((await toggle.innerText()) === 'Turn on the snow', 'snow setting was not remembered');
+      const drawn = await page.locator('.xmas-snow').evaluate((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean));
+      assert(!drawn, 'snow drawn after being turned off');
+    }, { now: XMAS_LAST_SECOND });
   } finally {
     server.close();
   }
@@ -212,6 +318,8 @@ const browser = await chromium.launch();
 try {
   await checkFoodTrucks(browser);
   console.log('food-trucks: ok');
+  await checkXmas(browser);
+  console.log('xmas: ok');
   await checkMusic(browser);
   console.log('music: ok');
   await checkKids(browser);

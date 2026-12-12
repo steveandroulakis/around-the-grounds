@@ -442,3 +442,17 @@ The setting passes through CLI web data and Temporal site payloads. Omitted/null
 means no threshold, preserving other sites and older payloads. Invalid nonpositive
 or nonfinite values are logged and ignored. The safeguard only changes the calendar
 feed; parser fixes still belong in the parser and the website retains reported hours.
+
+## Ballard Christmas theme
+
+`public_templates/food-trucks/` carries a dated Christmas theme: `xmas.css` and
+`xmas.js`, loaded by a small script in `index.html`. The end date is checked in
+the visitor's browser, so the theme switches itself off with no deploy.
+
+- **Ends**: midnight Pacific as Dec 27, 2026 begins. A tab left open past that
+  reloads itself to the normal page.
+- **Preview or hide**: `?xmas=1` shows it on any date, `?xmas=0` hides it.
+- **Take it down early**: set `ends` in `index.html` to a past date and deploy.
+- **Next year**: set a new `ends` date. There is no start date, so the theme is
+  live as soon as that change deploys.
+- **Tests**: `checkXmas` in `tests/browser/check_templates.mjs`.
