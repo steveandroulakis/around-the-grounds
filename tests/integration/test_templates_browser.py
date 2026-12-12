@@ -3,7 +3,8 @@
 Runs tests/browser/check_templates.mjs in a real Chromium via Playwright
 (Node). The script serves each template with a hostile data.json and asserts
 scraped strings render as text, search/filter interactions keep the original
-names, and calendar-date headings are stable across visitor timezones.
+names, and calendar-date headings are stable across visitor timezones. It also
+checks that the Ballard Christmas theme switches itself off on its end date.
 
 Also runs tests/browser/check_fresh_hop.mjs once per Freshies site, against
 the site as published (placeholders filled): hostile data renders as text,
@@ -70,7 +71,7 @@ def test_templates_render_hostile_data_as_text() -> None:
         timeout=180,
     )
     assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
-    for template in ("food-trucks", "music", "kids"):
+    for template in ("food-trucks", "xmas", "music", "kids"):
         assert f"{template}: ok" in result.stdout
 
 

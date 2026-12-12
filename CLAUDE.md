@@ -262,7 +262,8 @@ around_the_grounds/
 
 public_templates/                  # Per-site web interface templates
 ├── food-trucks/                   # Ballard food trucks template (with brewery-click search)
-│   └── index.html
+│   ├── index.html
+│   └── xmas.css, xmas.js          # Christmas theme, dated in index.html (see WEB-DEPLOYMENT.md)
 ├── music/                         # Park Slope music template
 │   └── index.html
 ├── kids/                          # Brooklyn children's events template

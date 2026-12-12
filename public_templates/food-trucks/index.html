@@ -391,6 +391,20 @@
             margin: 20px 0;
         }
     </style>
+    <!-- Christmas theme (xmas.css + xmas.js). It loads only until the date below,
+         so from Dec 27, 2026 Pacific time this is the normal page again, with no
+         deploy needed. ?xmas=1 shows the theme on any date; ?xmas=0 hides it. -->
+    <script>
+      (function () {
+        var ends = Date.parse('2026-12-27T00:00:00-08:00');
+        var choice = new URLSearchParams(location.search).get('xmas');
+        if (choice === '0' || (choice !== '1' && Date.now() >= ends)) return;
+        if (choice !== '1') window.xmasEnds = ends;
+        document.documentElement.setAttribute('data-xmas', '');
+        // Written while parsing so the styles apply before first paint.
+        document.write('<link rel="stylesheet" href="xmas.css"><script defer src="xmas.js"><\/script>');
+      })();
+    </script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>

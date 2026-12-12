@@ -1,0 +1,89 @@
+/* Christmas theme. index.html loads this only while the theme is on; the date it
+   ends is set there. xmas.js draws the lights, street, truck and snow. */
+
+html[data-xmas] {
+    --ink: #f6faf8;
+    --soft: #c3d5d6;
+    --rule: #39616b;
+    --panel: #17414c;
+    --scene: 132px;
+    color-scheme: dark;
+    overflow-x: clip;
+}
+
+html[data-xmas] body {
+    position: relative;
+    color: var(--ink);
+    background: #1c4a56;
+    padding-bottom: calc(var(--scene) + 24px);
+    cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cg fill=%22%23ffd66b%22 stroke=%22%230c2730%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 2L18.8 13.2L30 16L18.8 18.8L16 30L13.2 18.8L2 16L13.2 13.2Z%22/%3E%3C/g%3E%3C/svg%3E") 16 16, auto;
+}
+
+/* Night sky. A fixed layer, because a fixed background-attachment stutters on iOS. */
+html[data-xmas] body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(#0c2730, #1c4a56);
+    pointer-events: none;
+}
+
+html[data-xmas] :is(a, button, summary) { cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22%3E%3Cg fill=%22%23ffd66b%22 stroke=%22%230c2730%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 8L16 13L24 8L19 16L24 24L16 19L8 24L13 16Z%22/%3E%3Cpath d=%22M16 2L18.8 13.2L30 16L18.8 18.8L16 30L13.2 18.8L2 16L13.2 13.2Z%22/%3E%3C/g%3E%3C/svg%3E") 16 16, pointer; }
+
+/* ---------- the page at night ---------- */
+html[data-xmas] .container {
+    position: relative;
+    z-index: 1;
+    background: none;
+    border-color: transparent;
+}
+
+html[data-xmas] :is(.header, .day-header, .truck-name, .truck-name:hover, .stats-number, .time, .location-link:hover, .author-info a, .author-info a:hover, .subscribe summary, .subscribe-panel button, .subscribe-note strong) { color: var(--ink); }
+html[data-xmas] :is(.truck-details, .location, .location-link, .stats-label, .updated-time, .author-info, .curator-info, .haiku, .ai-info, .loading, .timezone-note, .subscribe-note, .subscribe-panel .subscribe-help) { color: var(--soft); }
+html[data-xmas] .location-link:hover { color: var(--ink); }
+html[data-xmas] :is(.day-header, .day-section, .updated-time, .author-info, .haiku, .subscribe-panel .subscribe-foot) { border-color: var(--rule); }
+html[data-xmas] .subscribe-panel { background: var(--panel); border-color: var(--rule); box-shadow: none; }
+html[data-xmas] .subscribe-status { color: #8fdcae; }
+html[data-xmas] .subscribe :focus-visible { outline-color: var(--ink); }
+html[data-xmas] .error-note { color: #ff9d92; }
+html[data-xmas] .error { background: var(--panel); border-color: #ff9d92; color: #ffc9c2; }
+html[data-xmas] .vision-badge { background: none; border-color: var(--rule); color: var(--soft); }
+
+/* The string of lights replaces the line under the title. */
+html[data-xmas].xmas-ready .header { position: relative; border-color: transparent; margin-bottom: 32px; }
+
+/* ---------- added by xmas.js ---------- */
+.xmas-layer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.xmas-snow { z-index: 0; }
+.xmas-trail { z-index: 60; }
+.xmas-scene { position: fixed; left: 0; right: 0; bottom: 0; height: var(--scene); z-index: 2; overflow: hidden; pointer-events: none; }
+.xmas-scene > * { position: absolute; left: 0; top: 0; }
+/* List text fades into the sky before it reaches the rooftops. */
+.xmas-scene::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, #1c4a56 36%); }
+.xmas-truck { overflow: visible; transform-origin: 50% 100%; will-change: transform; }
+.xmas-title-lights { position: absolute; left: 0; top: calc(100% - 4px); line-height: 0; pointer-events: none; }
+.xmas-title-lights svg { display: block; overflow: visible; }
+
+/* Street bulbs and house windows: dark until the truck passes. */
+.xmas-lamp { opacity: .12; transition: opacity .7s; }
+.xmas-lamp.on { opacity: 1; }
+
+.xmas-toggle { display: block; margin: 10px auto 0; padding: 10px; background: none; border: 0; font: inherit; font-size: .85rem; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.xmas-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 768px) {
+    html[data-xmas].xmas-ready .header { margin-bottom: 30px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .xmas-twinkle { animation: xmas-twinkle 3.6s ease-in-out infinite; }
+    .xmas-twinkle.b { animation-duration: 5.1s; animation-delay: -2s; }
+    .xmas-twinkle.c { animation-duration: 4.3s; animation-delay: -3.1s; }
+    @keyframes xmas-twinkle { 0%, 62%, 100% { opacity: 1; } 78% { opacity: .28; } }
+}
+
+@media print {
+    .xmas-layer, .xmas-scene, .xmas-title-lights, .xmas-toggle, html[data-xmas] body::before { display: none; }
+    html[data-xmas] { --ink: #000; --soft: #333; --rule: #999; }
+}
