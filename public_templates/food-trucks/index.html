@@ -405,6 +405,22 @@
         document.write('<link rel="stylesheet" href="xmas.css"><script defer src="xmas.js"><\/script>');
       })();
     </script>
+    <!-- New Year theme (newyear.css + newyear.js). On from Dec 31, 2026 until Jan 2,
+         2027 begins, Pacific time, with no deploy at either end. ?newyear=1 shows it
+         on any date, ?newyear=midnight previews the countdown, ?newyear=0 hides it. -->
+    <script>
+      (function () {
+        var starts = Date.parse('2026-12-31T00:00:00-08:00');
+        var ends = Date.parse('2027-01-02T00:00:00-08:00');
+        var choice = new URLSearchParams(location.search).get('newyear');
+        var preview = choice === '1' || choice === 'midnight';
+        if (choice === '0' || (!preview && (Date.now() < starts || Date.now() >= ends))) return;
+        if (!preview) window.newYearEnds = ends;
+        document.documentElement.setAttribute('data-newyear', '');
+        // Written while parsing so the styles apply before first paint.
+        document.write('<link rel="stylesheet" href="newyear.css"><script defer src="newyear.js"><\/script>');
+      })();
+    </script>
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>

@@ -456,3 +456,22 @@ the visitor's browser, so the theme switches itself off with no deploy.
 - **Next year**: set a new `ends` date. There is no start date, so the theme is
   live as soon as that change deploys.
 - **Tests**: `checkXmas` in `tests/browser/check_templates.mjs`.
+
+## Ballard New Year theme
+
+`newyear.css` and `newyear.js` in the same folder, loaded the same way: Space
+Needle, fireworks, a countdown to midnight in Seattle, and a note from Steve.
+
+- **Runs**: midnight Pacific as Dec 31, 2026 begins until midnight Pacific as
+  Jan 2, 2027 begins. It can be deployed early; the visitor's browser checks both
+  dates. A tab left open past the end reloads itself to the normal page.
+- **Preview or hide**: `?newyear=1` shows it on any date, `?newyear=midnight`
+  starts ten seconds before midnight, `?newyear=0` hides it.
+- **Take it down early**: set `ends` in `index.html` to a past date and deploy.
+- **Next year**: set new `starts` and `ends` in `index.html`; in `newyear.js`
+  change `MIDNIGHT`, the year in the countdown and on the truck, and `NOTE`.
+- **Numbers in the note**: counted from every version of `public/data.json` in the
+  target repo's history. For each date and venue take the last version listing that
+  venue (late-evening versions drop some venues), merge spellings of the same truck,
+  and leave out entries that are not trucks.
+- **Tests**: `checkNewYear` in `tests/browser/check_templates.mjs`.

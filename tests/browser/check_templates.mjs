@@ -108,8 +108,8 @@ async function checkFoodTrucks(browser) {
   });
   const server = await serve(dir, data);
   try {
-    // The page must behave the same with the Christmas theme on and off.
-    for (const now of [XMAS_LAST_SECOND, XMAS_OVER]) await withPage(browser, server, 'America/Los_Angeles', async (page) => {
+    // The page must behave the same with each dated theme and with none.
+    for (const now of [XMAS_LAST_SECOND, XMAS_OVER, NEW_YEAR_STARTS]) await withPage(browser, server, 'America/Los_Angeles', async (page) => {
       await page.waitForSelector('.truck-item');
       await assertNoInjection(page);
       const text = await page.locator('#schedule').innerText();
@@ -233,6 +233,138 @@ async function checkXmas(browser) {
   }
 }
 
+// The Ballard New Year theme runs from midnight Pacific as Dec 31, 2026 begins
+// until midnight Pacific as Jan 2, 2027 begins.
+const NEW_YEAR_BEFORE = '2026-12-30T23:59:59-08:00';
+const NEW_YEAR_STARTS = '2026-12-31T00:00:00-08:00';
+const NEW_YEAR_MIDNIGHT = '2027-01-01T00:00:00-08:00';
+const NEW_YEAR_LAST_SECOND = '2027-01-01T23:59:59-08:00';
+const NEW_YEAR_OVER = '2027-01-02T00:00:00-08:00';
+
+async function checkNewYear(browser) {
+  const dir = path.join(ROOT, 'food-trucks');
+  const days = ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'];
+  const data = baseData({
+    events: days.flatMap((d) => [1, 2, 3, 4].map((n) => evt({ date: ISO(d), title: `Truck ${n}`, vendor: `Truck ${n}`, venue: 'Pub', location: 'Pub', extraction_method: 'html' }))),
+  });
+  const server = await serve(dir, data);
+  const open = (fn, opts) => withPage(browser, server, opts.tz ?? TIMEZONES[0], async (page) => {
+    await page.waitForSelector('.truck-item');
+    await fn(page);
+  }, opts);
+  const look = (page) => page.evaluate(() => ({
+    themed: document.documentElement.hasAttribute('data-newyear'),
+    added: document.querySelectorAll('[class*="ny-"]').length,
+    files: document.querySelectorAll('link[href="newyear.css"], script[src="newyear.js"]').length,
+    christmas: document.documentElement.hasAttribute('data-xmas'),
+    background: getComputedStyle(document.body).backgroundColor,
+    trucks: document.querySelectorAll('.truck-item').length,
+    sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  }));
+  const isOn = async (page, label) => {
+    const s = await look(page);
+    assert(s.themed && s.added > 0 && s.files === 2 && !s.christmas, `[${label}] theme should be on: ${JSON.stringify(s)}`);
+    assert(s.trucks === 20 && !s.sideways, `[${label}] list broken: ${JSON.stringify(s)}`);
+  };
+  const isOff = async (page, label) => {
+    const s = await look(page);
+    assert(!s.themed && s.added === 0 && s.files === 0, `[${label}] theme should be off: ${JSON.stringify(s)}`);
+    assert(s.background === 'rgb(248, 249, 248)' && s.trucks === 20, `[${label}] normal page changed: ${JSON.stringify(s)}`);
+  };
+  const countdown = (page) => page.locator('.ny-countdown').innerText();
+  const drawn = (page) => page.locator('.ny-fireworks').evaluate((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean));
+  const waitFor = async (test, label) => {
+    for (let i = 0; i < 50; i++) {
+      if (await test()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`ASSERTION FAILED: ${label}`);
+  };
+  try {
+    // The same two moments worldwide, whatever the visitor's own timezone.
+    await Promise.all(TIMEZONES.map(async (tz) => {
+      await open((page) => isOff(page, `${tz} before`), { tz, now: NEW_YEAR_BEFORE });
+      await open((page) => isOn(page, `${tz} first second`), { tz, now: NEW_YEAR_STARTS });
+      await open((page) => isOn(page, `${tz} last second`), { tz, now: NEW_YEAR_LAST_SECOND });
+      await open((page) => isOff(page, `${tz} over`), { tz, now: NEW_YEAR_OVER });
+    }));
+
+    await Promise.all([
+      // Overrides for previewing and hiding.
+      open((page) => isOn(page, '?newyear=1'), { now: '2027-03-01T12:00:00Z', query: '?newyear=1' }),
+      open((page) => isOff(page, '?newyear=0'), { now: NEW_YEAR_STARTS, query: '?newyear=0' }),
+      open(async (page) => {
+        await isOn(page, '?newyear=midnight');
+        assert((await countdown(page)) === '2027 is in 10 seconds!', `midnight preview: ${await countdown(page)}`);
+      }, { now: '2026-12-30T12:00:00Z', query: '?newyear=midnight' }),
+
+      // The countdown is to midnight in Seattle, and gives the wait in each unit.
+      ...[
+        [NEW_YEAR_STARTS, '2027 is in 24 hours, 1,440 minutes or 86,400 seconds!'],
+        ['2026-12-31T22:58:59-08:00', '2027 is in 1 hour, 61 minutes or 3,661 seconds!'],
+        ['2026-12-31T23:58:30-08:00', '2027 is in 1 minute or 90 seconds!'],
+        ['2026-12-31T23:59:59-08:00', '2027 is in 1 second!'],
+        [NEW_YEAR_MIDNIGHT, 'Happy New Year, Ballard!'],
+      ].map(([now, want]) => open(async (page) => {
+        assert((await countdown(page)) === want, `at ${now} expected "${want}", got "${await countdown(page)}"`);
+      }, { now, tz: TIMEZONES[1] })),
+
+      // A page that is open at midnight changes by itself.
+      open(async (page) => {
+        await page.clock.setFixedTime(new Date(NEW_YEAR_MIDNIGHT));
+        await waitFor(async () => (await countdown(page)) === 'Happy New Year, Ballard!', 'open page did not reach the new year');
+      }, { now: '2026-12-31T23:59:50-08:00' }),
+
+      // A tab left open past the end returns to the normal page.
+      open(async (page) => {
+        await isOn(page, 'open tab');
+        await page.clock.setFixedTime(new Date(NEW_YEAR_OVER));
+        await Promise.all([
+          page.waitForEvent('load'),
+          page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }),
+        ]);
+        await page.waitForSelector('.truck-item');
+        await isOff(page, 'open tab after the end');
+      }, { now: NEW_YEAR_LAST_SECOND }),
+    ]);
+
+    // The elevator follows the scroll and fireworks appear, on desktop and phone,
+    // and with reduced motion.
+    await Promise.all([
+      { viewport: { width: 1280, height: 800 } },
+      { viewport: { width: 360, height: 740 }, hasTouch: true },
+      { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' },
+    ].map((context) => open(async (page) => {
+      const label = JSON.stringify(context);
+      const elevatorAt = async (part, want) => {
+        await page.evaluate((p) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * p), part);
+        const y = () => page.locator('.ny-elevator').evaluate((el) => +el.getAttribute('transform').match(/ ([\d.]+)/)[1]);
+        await waitFor(async () => Math.abs((await y()) - want) < 3, `${label} elevator did not reach ${want}`);
+      };
+      await elevatorAt(1, 130);
+      await elevatorAt(.5, 350);
+      await elevatorAt(0, 570);
+      await waitFor(() => drawn(page), `${label} no fireworks`);
+      await isOn(page, label);
+    }, { now: NEW_YEAR_STARTS, context })));
+
+    // The fireworks switch is remembered.
+    await open(async (page) => {
+      const toggle = page.locator('.ny-toggle');
+      await toggle.click();
+      await page.reload();
+      await page.waitForSelector('.truck-item');
+      assert((await toggle.innerText()) === 'Turn on the fireworks', 'fireworks setting was not remembered');
+      await page.waitForTimeout(1500);
+      assert(!(await drawn(page)), 'fireworks drawn after being turned off');
+      await toggle.click();
+      await waitFor(() => drawn(page), 'fireworks did not come back');
+    }, { now: NEW_YEAR_STARTS });
+  } finally {
+    server.close();
+  }
+}
+
 const DATE_CASES = [
   ['2026-09-06', 'Sunday', 'September 6'],
   ['2026-12-31', 'Thursday', 'December 31'],
@@ -320,6 +452,8 @@ try {
   console.log('food-trucks: ok');
   await checkXmas(browser);
   console.log('xmas: ok');
+  await checkNewYear(browser);
+  console.log('newyear: ok');
   await checkMusic(browser);
   console.log('music: ok');
   await checkKids(browser);
