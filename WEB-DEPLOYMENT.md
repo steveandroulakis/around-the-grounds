@@ -429,12 +429,12 @@ assumption is confined to the Obec parser, not shared with other sites.
 
 ### Long-duration calendar safeguard
 
-`calendar_max_timed_hours` is an optional site setting, enabled at 12 hours for
+`calendar_max_timed_hours` is an optional site setting, enabled at 10 hours for
 Ballard. Timed entries exceeding the threshold become single-day all-day entries
 on the booking date, labeled "Hours uncertain - check the schedule" and explicitly
 not advertised as all-day service. Parsed hours and the venue source link remain
 in the description, and a warning logs the original timestamps. No start or end
-time is invented or truncated. Exactly twelve hours remains timed; the check uses
+time is invented or truncated. Exactly ten hours remains timed; the check uses
 elapsed UTC duration after existing overnight normalization. Missing-hours all-day
 entries and default three-hour entries retain their behavior. UIDs remain stable.
 
