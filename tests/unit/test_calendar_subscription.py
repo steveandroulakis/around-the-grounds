@@ -36,6 +36,23 @@ def test_duration_threshold(start, end, all_day):
         assert event["DTEND"].dt == date(2026, 8, 14)
 
 
+def test_ballard_shows_twelve_hour_listing_as_all_day():
+    # Channel Marker listed 9am-9pm daily, which buried every other truck.
+    site = load_site_config("ballard-food-trucks")
+    event = vevents(
+        make_web_data(
+            [
+                make_web_event(
+                    start_iso="2026-08-13T09:00:00", end_iso="2026-08-13T21:00:00"
+                )
+            ],
+            calendar_max_timed_hours=site.calendar_max_timed_hours,
+        )
+    )[0]
+    assert event["DTSTART"].dt == date(2026, 8, 13)
+    assert "Hours uncertain" in event["DESCRIPTION"]
+
+
 def test_uncertain_hours_preserve_context_and_identity(caplog):
     source = make_web_event(
         start_iso="2026-08-13T03:00:00", end_iso="2026-08-13T20:00:00"
@@ -137,7 +154,7 @@ async def test_public_url_survives_temporal_and_web_data():
     site = load_site_config("ballard-food-trucks")
     assert site.public_url == "https://ballardfoodtrucks.com"
     assert site.name == "Ballard Food Trucks"
-    assert site.calendar_max_timed_hours == 12
+    assert site.calendar_max_timed_hours == 10
     with patch(
         "around_the_grounds.temporal.activities.load_site_config", return_value=site
     ):
@@ -146,7 +163,7 @@ async def test_public_url_survives_temporal_and_web_data():
     restored.generate_description = False
     data = await generate_web_data([], [], site=restored)
     assert data["public_url"] == site.public_url
-    assert data["calendar_max_timed_hours"] == 12
+    assert data["calendar_max_timed_hours"] == 10
     assert parse(data)["X-WR-CALNAME"] == "Ballard Food Trucks"
     payload.pop("public_url")
     payload.pop("calendar_max_timed_hours")
